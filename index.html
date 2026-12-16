@@ -1411,6 +1411,7 @@
               pjEstimativa = totalSemAjuste;
               el.adjustNote.textContent = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui em cima.";
             }
+            el.adjustNote.textContent += " Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 500. Como conseguir esse desconto? Eu te explico na reunião.";
             pjEconomia = Math.max(0, totalSemAjuste - pjEstimativa);
             honorEstimativa = pjEstimativa; honorEconomia = pjEconomia;
             el.adjustVal.textContent = fmtBRL.format(pjEstimativa);
