@@ -313,10 +313,23 @@
               </div>
 
               <div class="field" id="fld-area">
-                <label for="f-area">Área construída da obra (m²)</label>
+                <label for="f-area">Área principal da obra (m²)</label>
                 <input type="number" id="f-area" min="0" step="any" inputmode="decimal" placeholder="Ex.: 150" />
-                <p class="hint">Se não souber o número exato, coloca o mais próximo que você lembra.</p>
-                <p class="error">Sem a área eu não consigo fazer a conta. Coloca a área construída, mesmo que aproximada.</p>
+                <p class="hint">A área construída do projeto. Se não souber o número exato, coloca o mais próximo que você lembra.</p>
+                <p class="error">Sem a área eu não consigo fazer a conta. Coloca a área principal, mesmo que aproximada.</p>
+              </div>
+
+              <div class="frow">
+                <div class="field">
+                  <label for="f-acob">Área complementar coberta (m²)</label>
+                  <input type="number" id="f-acob" min="0" step="any" inputmode="decimal" placeholder="0" />
+                  <p class="hint">Garagem fora da projeção da edificação principal, piscina coberta etc.</p>
+                </div>
+                <div class="field">
+                  <label for="f-adesc">Área complementar descoberta (m²)</label>
+                  <input type="number" id="f-adesc" min="0" step="any" inputmode="decimal" placeholder="0" />
+                  <p class="hint">Piscina descoberta, quadra etc.</p>
+                </div>
               </div>
 
               <div class="frow">
@@ -370,6 +383,11 @@
                 <p class="error">Coloca o mês e o ano de início e de término da obra — com o término depois do início — para eu estimar os acréscimos de atraso.</p>
               </div>
 
+<div class="field">
+                <label for="f-decl">Mão de obra já declarada (R$) — opcional</label>
+                <input type="text" id="f-decl" inputmode="decimal" placeholder="Ex.: 30.000" autocomplete="off" />
+                <p class="hint">Se já declarou mão de obra com o CNO da obra, informe o total. Se não, deixe em branco.</p>
+              </div>
 <div class="field" id="fld-prefab" hidden>
                 <label for="f-prefab">Notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (R$) — opcional</label>
                 <input type="text" id="f-prefab" inputmode="decimal" placeholder="Ex.: 180.000" autocomplete="off" />
@@ -428,7 +446,7 @@
 
             <div class="previa-empty" id="previaEmpty">
               <strong>Falta só a área da obra.</strong><br />
-              Preenche a área construída e as datas de início e término que eu te mostro aqui o INSS da Receita, a estimativa com o fator de ajuste já com os acréscimos de atraso, a economia estimada e os meus honorários.
+              Preenche a área principal da obra que eu te mostro aqui o INSS da Receita, a estimativa com o fator de ajuste, a economia estimada e os meus honorários. Com as datas de início e término, a estimativa já inclui os acréscimos de atraso.
             </div>
 
             <div id="previaBody" hidden>
@@ -475,7 +493,7 @@
               <a class="btn btn-primary previa-cta" href="https://calendar.app.google/jopK7PKLnZ8sAfGA6" target="_blank" rel="noopener">Agendar minha reunião de 1 hora</a>
             </div>
 
-<p class="fineprint">Prévia estimativa, com a tabela VAU da Receita de dezembro/2026 e acréscimos de atraso estimados para regularização em dezembro/2026, com a Selic do Banco Central até novembro/2026. Não considera decadência nem recolhimentos já feitos. O valor oficial é o do SERO e da DCTFWeb, os sistemas da Receita, conferido com os seus documentos na reunião.</p>
+<p class="fineprint">Prévia estimativa, com a tabela VAU da Receita de dezembro/2026 e acréscimos de atraso estimados para regularização em dezembro/2026, com a Selic do Banco Central até novembro/2026. Não considera decadência. A mão de obra já declarada, se informada, entra na conta. O valor oficial é o do SERO e da DCTFWeb, os sistemas da Receita, conferido com os seus documentos na reunião.</p>
           </aside>
 
           <!-- PASSO 4 · REUNIÃO -->
@@ -638,9 +656,33 @@
         var MAED_POR_COMPETENCIA = 100; // MAED estimada: R$ 100 por competência em atraso, conforme definido pela Bruna
         // Referência da regularização: dezembro/2026. Selic acumulada no mês (%),
         // série 4390 do SGS/Banco Central, meses fechados até novembro/2026.
-        var REF_IDX = 2026 * 12 + 11; // dez/2026
-        var REF_DATE = Date.UTC(2026, 11, 16);
+        // Mesma referência da landing: hoje, limitada a 31/dez/2026.
+        var REF = (function () {
+          var hoje = new Date();
+          var limite = new Date(2026, 11, 31);
+          var d = hoje > limite ? limite : hoje;
+          return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+        })();
+        var REF_MES = (function () {
+          var d = new Date(REF);
+          return d.getUTCFullYear() * 12 + d.getUTCMonth();
+        })();
         var SELIC = {
+          2000: [1.46, 1.45, 1.45, 1.30, 1.49, 1.39, 1.31, 1.41, 1.22, 1.29, 1.22, 1.20],
+          2001: [1.27, 1.02, 1.26, 1.19, 1.34, 1.27, 1.50, 1.60, 1.32, 1.53, 1.39, 1.39],
+          2002: [1.53, 1.25, 1.37, 1.48, 1.41, 1.33, 1.54, 1.44, 1.38, 1.65, 1.54, 1.74],
+          2003: [1.97, 1.83, 1.78, 1.87, 1.97, 1.86, 2.08, 1.77, 1.68, 1.64, 1.34, 1.37],
+          2004: [1.27, 1.08, 1.38, 1.18, 1.23, 1.23, 1.29, 1.29, 1.25, 1.21, 1.25, 1.48],
+          2005: [1.38, 1.22, 1.53, 1.41, 1.50, 1.59, 1.51, 1.66, 1.50, 1.41, 1.38, 1.47],
+          2006: [1.43, 1.15, 1.42, 1.08, 1.28, 1.18, 1.17, 1.26, 1.06, 1.09, 1.02, 0.99],
+          2007: [1.08, 0.87, 1.05, 0.94, 1.03, 0.91, 0.97, 0.99, 0.80, 0.93, 0.84, 0.84],
+          2008: [0.93, 0.80, 0.84, 0.90, 0.88, 0.96, 1.07, 1.02, 1.10, 1.18, 1.02, 1.12],
+          2009: [1.05, 0.86, 0.97, 0.84, 0.77, 0.76, 0.79, 0.69, 0.69, 0.69, 0.66, 0.73],
+          2010: [0.66, 0.59, 0.76, 0.67, 0.75, 0.79, 0.86, 0.89, 0.85, 0.81, 0.81, 0.93],
+          2011: [0.86, 0.84, 0.92, 0.84, 0.99, 0.96, 0.97, 1.07, 0.94, 0.88, 0.86, 0.91],
+          2012: [0.89, 0.75, 0.82, 0.71, 0.74, 0.64, 0.68, 0.69, 0.54, 0.61, 0.55, 0.55],
+          2013: [0.60, 0.49, 0.55, 0.61, 0.60, 0.61, 0.72, 0.71, 0.71, 0.81, 0.72, 0.79],
+          2014: [0.85, 0.79, 0.77, 0.82, 0.87, 0.82, 0.95, 0.87, 0.91, 0.95, 0.84, 0.96],
           2015: [0.94, 0.82, 1.04, 0.95, 0.99, 1.07, 1.18, 1.11, 1.11, 1.11, 1.06, 1.16],
           2016: [1.06, 1.00, 1.16, 1.06, 1.11, 1.16, 1.11, 1.22, 1.11, 1.05, 1.04, 1.12],
           2017: [1.09, 0.87, 1.05, 0.79, 0.93, 0.81, 0.80, 0.80, 0.64, 0.64, 0.57, 0.54],
@@ -665,6 +707,67 @@
           if (mes < 1 || mes > 12) return null;
           return ano * 12 + (mes - 1);
         }
+        function dataUTC(mesIdx, dia) {
+          return Date.UTC(Math.floor(mesIdx / 12), mesIdx % 12, dia);
+        }
+        function diaUtilAnterior(t) {
+          var d = new Date(t);
+          while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+          return d.getTime();
+        }
+        function diaUtilPosterior(t) {
+          var d = new Date(t);
+          while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() + 1);
+          return d.getTime();
+        }
+        // Prazo da DCTFWeb da competência: até dez/2024, dia 15 do mês
+        // seguinte; de jan/2025, último dia útil do mês seguinte
+        // (jan/2025 foi prorrogado para o fim de mar/2025). Feriados não
+        // entram — é estimativa. (Mesma lógica da landing.)
+        function prazoDctf(mesIdx) {
+          if (mesIdx === 2025 * 12) return diaUtilAnterior(dataUTC(2025 * 12 + 3, 0));
+          if (mesIdx >= 2025 * 12) return diaUtilAnterior(dataUTC(mesIdx + 2, 0));
+          return diaUtilPosterior(dataUTC(mesIdx + 1, 15));
+        }
+        // Vencimento do recolhimento: dia 20 do mês seguinte à
+        // competência, antecipado se cair em fim de semana.
+        function vencimento(mesIdx) {
+          return diaUtilAnterior(dataUTC(mesIdx + 1, 20));
+        }
+        // Distribui o patronal dos recibos ainda não declarados pelos
+        // meses da obra e soma, por competência em atraso até a
+        // referência: multa de mora de 0,33% ao dia (teto de 20%), juros
+        // pela Selic acumulada do mês seguinte ao vencimento até o mês
+        // anterior ao pagamento, mais 1% no mês do pagamento, e MAED de
+        // R$ 100 por competência com DCTFWeb em atraso. Obra em
+        // andamento ou sem atraso: sem acréscimos. (Espelho da landing.)
+        function acrescimosCalc(principalAdicional) {
+          var zero = { multa: 0, juros: 0, maed: 0, total: 0, competencias: 0, estado: "sem-datas" };
+          var ini = parseMes(el.inicio.value);
+          var fim = parseMes(el.termino.value);
+          if (ini === null && fim === null) return zero;
+          if (ini === null) { zero.estado = "incompleto"; return zero; }
+          if (fim === null || fim >= REF_MES) { zero.estado = "andamento"; return zero; }
+          if (fim < ini) { zero.estado = "erro"; return zero; }
+          zero.estado = "ok";
+          if (principalAdicional <= 0) return zero;
+          var meses = fim - ini + 1;
+          var mensal = principalAdicional / meses;
+          for (var c = ini; c <= fim; c++) {
+            var venc = vencimento(c);
+            if (REF > venc) {
+              var dias = Math.round((REF - venc) / 86400000);
+              zero.multa += mensal * Math.min(0.20, 0.0033 * dias);
+              var taxa = 1; // 1% no mês do pagamento
+              for (var s = c + 2; s < REF_MES; s++) taxa += selicMes(s);
+              zero.juros += mensal * taxa / 100;
+            }
+            if (REF > prazoDctf(c)) zero.competencias++;
+          }
+          zero.maed = MAED_POR_COMPETENCIA * zero.competencias;
+          zero.total = zero.multa + zero.juros + zero.maed;
+          return zero;
+        }
         var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
         function fmtMesAno(idx) { return MESES[idx % 12] + "/" + Math.floor(idx / 12); }
 
@@ -677,6 +780,9 @@
           uf: document.getElementById("f-uf"),
           dest: document.getElementById("f-dest"),
           area: document.getElementById("f-area"),
+          acob: document.getElementById("f-acob"),
+          adesc: document.getElementById("f-adesc"),
+          decl: document.getElementById("f-decl"),
           cat: document.getElementById("f-cat"),
           inicio: document.getElementById("f-inicio"),
           termino: document.getElementById("f-termino"),
@@ -755,8 +861,13 @@
           el.rNome.textContent = el.nome.value.trim() || "—";
           el.rEmail.textContent = el.email.value.trim() || "—";
           el.rReuniao.textContent = "Online · 1 hora (seg–sex, 8h–11h e 13h–17h)";
+          var acob = num(el.acob), adesc = num(el.adesc);
+          var decl = money(el.decl);
           el.rObra.textContent = ap > 0
-            ? fmtNum.format(ap) + " m² · " + dest.nome + " · " + el.cidade.value.trim() + (el.cidade.value.trim() ? " – " : "") + uf
+            ? fmtNum.format(ap) + " m²" +
+              (acob > 0 ? " + " + fmtNum.format(acob) + " m² coberta" : "") +
+              (adesc > 0 ? " + " + fmtNum.format(adesc) + " m² descoberta" : "") +
+              " · " + dest.nome + " · " + el.cidade.value.trim() + (el.cidade.value.trim() ? " – " : "") + uf
             : "—";
 
           if (!ap) {
@@ -770,14 +881,15 @@
           // 1ª conta — aferição indireta (IN RFB nº 2.021/2021, arts. 25 e 26).
           // É o cálculo da própria norma, o valor que a Receita apura. Não é desconto.
           var vau = VAU[uf][dest.idx];
+          var areaTotal = ap + acob + adesc;
           var eq = dest.equiv(ap);
-          var areaEq = ap * eq;
+          var areaEq = ap * eq + acob * 0.5 + adesc * 0.25;
           var cod = areaEq * vau; // COD — custo da obra por destinação
           var moPct = dest.mo[tipo];
           var remuneracao = cod * moPct; // mão de obra presumida sobre o COD
 
           if (cat.f !== 1) remuneracao = remuneracao * cat.f;
-          if (resp === "pf") remuneracao = remuneracao * fatorSocial(ap).f;
+          if (resp === "pf") remuneracao = remuneracao * fatorSocial(areaTotal).f;
           // Concreto usinado (art. 32, § 3º): dedução da remuneração correspondente a
           // 5% do COD, ajustada pelo percentual de uso do Anexo I (UF/destinação) e
           // pelo percentual de aplicação da categoria (100% obra nova/acréscimo,
@@ -786,7 +898,10 @@
           var usouUsinado = radio("usinado") === "sim";
           var deducaoUsinado = usouUsinado ? cod * 0.05 * USINADO[uf][dest.idx] * cat.usin : 0;
           var rmt = Math.max(0, remuneracao - deducaoUsinado); // RMT — base da aferição
-          var inssAfericao = rmt * ALIQ;
+          var saldo = Math.max(0, rmt - decl);
+          // Aferição indireta: contribuições sobre o já declarado + 36,8%
+          // sobre o saldo da remuneração. (Mesma conta da landing.)
+          var inssAfericao = (decl + saldo) * ALIQ;
 
           // 2ª conta — estimativa com o fator de ajuste (IN RFB nº 2.021/2021, art. 33).
           // Só obra predial de pessoa física. A regrinha: recibos de remuneração
@@ -804,33 +919,22 @@
           //  - MAED estimada de R$ 100 por competência em atraso, conforme
           //    definido pela Bruna.
           // Competência ainda não vencida na referência não tem acréscimo.
-          // Sem as datas, a estimativa fica pendente — não apresentamos número
-          // sem os acréscimos.
+          // Sem as datas, a estimativa sai sem acréscimos (igual à landing)
+          // e a prévia pede as datas para incluir multa, juros e MAED.
           var ehPF = resp === "pf";
-          var pctMinimo = ap <= 350 ? 0.50 : 0.70;
+          var pctMinimo = areaTotal <= 350 ? 0.50 : 0.70;
           var remMinima = rmt * pctMinimo;
-          var patronal = ehPF ? remMinima * PATRONAL : null;
-          var multaMora = null, jurosSelic = null, maed = null, acrescimos = null;
-          var competenciasAtraso = 0, nMeses = periodoValido ? fimIdx - iniIdx + 1 : 0;
-          if (ehPF && periodoValido) {
-            multaMora = 0; jurosSelic = 0; maed = 0;
-            var patronalMes = patronal / nMeses;
-            for (var comp = iniIdx; comp <= fimIdx; comp++) {
-              var vencIdx = comp + 1; // vencimento: dia 20 do mês seguinte
-              var vencDate = Date.UTC(Math.floor(vencIdx / 12), vencIdx % 12, 20);
-              if (vencDate >= REF_DATE) continue; // ainda não venceu: sem acréscimo
-              competenciasAtraso++;
-              var diasAtraso = Math.floor((REF_DATE - vencDate) / 86400000);
-              multaMora += patronalMes * Math.min(0.20, 0.0033 * diasAtraso);
-              if (REF_IDX > vencIdx) {
-                var jurosPct = 0.01; // 1% no mês do pagamento
-                for (var mi = vencIdx + 1; mi < REF_IDX; mi++) jurosPct += selicMes(mi) / 100;
-                jurosSelic += patronalMes * jurosPct;
-              }
-              maed += MAED_POR_COMPETENCIA;
-            }
-            acrescimos = multaMora + jurosSelic + maed;
-          }
+          var recibos = Math.max(decl, remMinima);
+          var patronal = ehPF ? recibos * PATRONAL : null;
+          var nMeses = periodoValido ? fimIdx - iniIdx + 1 : 0;
+          // Acréscimos só sobre o patronal dos recibos que ainda faltam
+          // declarar; o já declarado não gera atraso aqui. Sem datas (ou
+          // obra em andamento), a estimativa sai sem acréscimos, igual à
+          // landing — as datas só são exigidas para enviar o resumo.
+          var acr = ehPF ? acrescimosCalc(Math.max(0, remMinima - decl) * PATRONAL)
+                         : { multa: 0, juros: 0, maed: 0, total: 0, competencias: 0, estado: "pj" };
+          var multaMora = acr.multa, jurosSelic = acr.juros, maed = acr.maed, acrescimos = acr.total;
+          var competenciasAtraso = acr.competencias;
           // Pessoa jurídica: sem fator social nem fator de ajuste.
           // Pré-fabricados/pré-moldados (art. 25, §§ 16 a 19, e art. 26,
           // §§ 2º e 3º): notas de estrutura/paredes externas (material +
@@ -838,14 +942,14 @@
           // 70%; abaixo disso, obra de alvenaria entra como mista.
           var limiarNotas = cod * 0.40;
           var pjCenario = "", pjNota = "";
-          var inssAjuste = ehPF && periodoValido ? patronal + acrescimos : null;
+          var inssAjuste = ehPF ? patronal + acrescimos : null;
           if (!ehPF) {
             if (notasPrefab >= limiarNotas && notasPrefab > 0) {
-              inssAjuste = rmt * 0.30 * ALIQ;
+              inssAjuste = (decl + Math.max(0, rmt * 0.30 - decl)) * ALIQ;
               pjCenario = "redução de 70% (notas de " + fmtBRL.format(notasPrefab) + ", acima dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
               pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "): a remuneração cai 70%. Confirmo as notas na reunião.";
             } else if (notasPrefab > 0 && tipo === "alvenaria") {
-              inssAjuste = Math.max(0, cod * dest.mo.mista * cat.f - deducaoUsinado) * ALIQ;
+              inssAjuste = (decl + Math.max(0, Math.max(0, cod * dest.mo.mista * cat.f - deducaoUsinado) - decl)) * ALIQ;
               pjCenario = "obra mista (notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
               pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " não atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "; faltariam " + fmtBRL.format(limiarNotas - notasPrefab) + " em notas para a redução de 70%). Com as notas que você tem, a obra entra como mista.";
             } else if (notasPrefab > 0) {
@@ -858,7 +962,7 @@
               pjNota = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui do lado.";
             }
           }
-          var economia = inssAjuste !== null ? inssAfericao - inssAjuste : null;
+          var economia = inssAjuste !== null ? Math.max(0, inssAfericao - inssAjuste) : null;
           var pctEco = economia !== null && inssAfericao > 0 ? economia / inssAfericao : null;
           var honorarios = economia !== null ? Math.max(0, economia) * HONOR_PCT : null;
           var totalDesembolso = inssAjuste !== null ? inssAjuste + honorarios : inssAfericao;
@@ -869,35 +973,26 @@
           el.barCutLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
           el.ajusteLbl.textContent = ehPF ? "2 · Estimativa com o fator de ajuste" : "2 · Estimativa com pré-fabricados/pré-moldados";
           el.rAjusteLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
-          if (ehPF && !periodoValido) {
-            el.ajusteVal.textContent = "Informe as datas";
-            el.ajusteTxt.textContent = "Coloca o mês e o ano de início e de término da obra aqui do lado: é com eles que eu estimo os acréscimos de atraso e fecho esse valor.";
-            el.barCutVal.textContent = "—";
-            el.barCut.style.width = "0%";
-            el.saveVal.textContent = "3 · Economia estimada: falta o período da obra";
-            el.saveTxt.textContent = "Com as datas, eu te mostro a economia e os honorários já considerando os acréscimos de atraso.";
-            el.feeInssLbl.textContent = "Estimativa com o fator de ajuste";
-            el.feeInss.textContent = "—";
-            el.feeHonor.textContent = "—";
-            el.feeTotal.textContent = "—";
-            el.feeTxt.textContent = "Os honorários são 20% da economia estimada, já considerando os acréscimos de atraso.";
-            el.rAjuste.textContent = "Informe início e término";
-            el.rEco.textContent = "—";
-            el.rHonor.textContent = "—";
-          } else if (ehPF) {
+          if (ehPF) {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
             el.ajusteTxt.textContent = acrescimos > 0
               ? "Já inclui acréscimos estimados de atraso de " + fmtBRL.format(acrescimos) + " (multa, juros e MAED) para o período informado."
-              : "Sem acréscimos de atraso no período informado.";
+              : acr.estado === "sem-datas"
+                ? "Informe o início e o término da obra para incluir multa, juros e MAED estimados pelo atraso."
+                : acr.estado === "incompleto"
+                  ? "Informe também o início da obra para estimar os acréscimos pelo atraso."
+                  : acr.estado === "erro"
+                    ? "Confira as datas: o término está antes do início da obra."
+                    : "Sem acréscimos de atraso no período informado.";
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita, já considerando os acréscimos de atraso. É sobre essa economia que os meus honorários são calculados.";
+              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita" + (acrescimos > 0 ? ", já considerando os acréscimos de atraso" : "") + ". É sobre essa economia que os meus honorários são calculados.";
               el.feeTxt.textContent = "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: a conferir na reunião";
-              el.saveTxt.textContent = "Com os acréscimos de atraso desse período, a estimativa não fica abaixo do valor da Receita. O que dá para fazer no seu caso — inclusive decadência — a gente avalia na reunião.";
+              el.saveTxt.textContent = "Neste cenário, a estimativa não mostra economia. O que dá para fazer no seu caso — inclusive decadência — a gente avalia na reunião.";
               el.feeTxt.textContent = "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
             }
             el.feeInssLbl.textContent = "Estimativa com o fator de ajuste";
@@ -940,7 +1035,8 @@
             iniIdx: iniIdx, fimIdx: fimIdx, periodoValido: periodoValido,
             usouUsinado: usouUsinado, deducaoUsinado: deducaoUsinado,
             areaEq: areaEq, cod: cod, vau: vau, eq: eq,
-            notasPrefab: notasPrefab, limiarNotas: limiarNotas, pjCenario: pjCenario
+            notasPrefab: notasPrefab, limiarNotas: limiarNotas, pjCenario: pjCenario,
+            acob: acob, adesc: adesc, decl: decl, areaTotal: areaTotal, recibos: recibos
           };
         }
 
@@ -975,13 +1071,16 @@
             "",
             "Dados da obra",
             "Destinação da obra: " + dest.nome,
-            "Área construída: " + fmtNum.format(num(el.area)) + " m²",
+            "Área principal: " + fmtNum.format(num(el.area)) + " m²",
+            last.acob > 0 ? "Área complementar coberta: " + fmtNum.format(last.acob) + " m²" : null,
+            last.adesc > 0 ? "Área complementar descoberta: " + fmtNum.format(last.adesc) + " m²" : null,
             "Tipo da obra: " + (radio("tipo") === "alvenaria" ? "Alvenaria" : "Madeira ou mista"),
             "Categoria da obra: " + catNome,
             "Responsável: " + (radio("resp") === "pf" ? "Pessoa física" : "Empresa (CNPJ)"),
             "Situação: " + SITUACAO[radio("situacao")],
             "Período da obra: " + fmtMesAno(last.iniIdx) + " a " + fmtMesAno(last.fimIdx) + " (" + last.nMeses + (last.nMeses === 1 ? " mês" : " meses") + ")",
             "Concreto usinado: " + (last.usouUsinado ? "Sim, usei (tenho a nota fiscal)" : "Não usei"),
+            last.decl > 0 ? "Mão de obra já declarada: " + fmtBRL.format(last.decl) : null,
             !last.ehPF ? "Notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas: " + (last.notasPrefab > 0 ? fmtBRL.format(last.notasPrefab) : "não informadas") : null,
             "",
             "Prévia que apareceu para mim (IN RFB nº 2.021/2021, VAU dez/2026)",

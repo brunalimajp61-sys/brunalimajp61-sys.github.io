@@ -1208,6 +1208,7 @@
           feeTxt: document.getElementById("feeTxt")
         };
         var fmtBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+        var fmtNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
         function fmtPct(x) {
           return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(x * 100) + "%";
         }
@@ -1464,12 +1465,13 @@
           // quando a pessoa simula — ver agendamento abaixo).
           window.__brunaResumo =
             dest.nome + " em " + uf + ", área principal de " + ap + " m²" +
-            (acob > 0 ? ", área complementar coberta de " + acob + " m²" : "") +
-            (adesc > 0 ? ", área complementar descoberta de " + adesc + " m²" : "") +
+            (acob > 0 ? "; Área complementar coberta: " + fmtNum.format(acob) + " m²" : "") +
+            (adesc > 0 ? "; Área complementar descoberta: " + fmtNum.format(adesc) + " m²" : "") +
             ", " + (tipo === "mista" ? "madeira ou mista" : "alvenaria") +
             ", " + cat.nome.toLowerCase() +
             ", responsável " + (resp === "pj" ? "pessoa jurídica" : "pessoa física") +
             (usinado ? ", com concreto usinado" : ", sem concreto usinado") +
+            (decl > 0 ? "; Mão de obra já declarada: " + fmtBRL.format(decl) : "") +
             (el.inicio.value ? ", início em " + el.inicio.value : "") +
             (el.termino.value ? ", término em " + el.termino.value : "") +
             ". INSS pela aferição indireta: " + el.total.textContent +
@@ -1492,7 +1494,11 @@
           if (lead && whats) {
             var msg = "Olá, Bruna! Sou " + lead.nome + " (" + lead.email + " / " + lead.telefone + "). " +
               "Fiz a simulação do INSS da minha obra (" + dest.nome + ", " + uf + ", " +
-              ap + " m²): aferição indireta de " + el.total.textContent +
+              ap + " m²" +
+              (acob > 0 ? "; Área complementar coberta: " + fmtNum.format(acob) + " m²" : "") +
+              (adesc > 0 ? "; Área complementar descoberta: " + fmtNum.format(adesc) + " m²" : "") +
+              (decl > 0 ? "; Mão de obra já declarada: " + fmtBRL.format(decl) : "") +
+              "): aferição indireta de " + el.total.textContent +
               (resp === "pj"
                 ? ", estimativa com pré-fabricados/pré-moldados de " + el.adjustVal.textContent +
                   " (" + pjCenario + ")"
