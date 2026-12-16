@@ -226,10 +226,11 @@
       .calc-total .val { font-family: "Sora", sans-serif; font-weight: 800; font-size: 2.1rem; color: #fff; line-height: 1.15; }
       .save-box { margin-top: 16px; background: var(--gold); color: #02255b; border-radius: 12px; padding: 16px 18px; }
       .save-box .lbl { display: block; font-size: .92rem; font-weight: 700; color: #3d2f10; }
-      .adjust-box { margin-top: 16px; border: 1.5px solid var(--gold); border-radius: 12px; padding: 16px 18px; }
-      .adjust-box .lbl { display: block; font-size: .92rem; color: #b9c6d8; }
-      .adjust-box .val { font-family: "Sora", sans-serif; font-weight: 800; font-size: 1.9rem; color: #fff; line-height: 1.2; }
-      .adjust-box p, .calc-total p { font-size: .92rem; color: #b9c6d8; margin-top: 6px; line-height: 1.5; }
+      .adjust-box { margin-top: 16px; background: #1e7a45; border: 2.5px solid #2e9e5b; border-radius: 12px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(46,158,91,.35); }
+      .adjust-box .lbl { display: block; font-size: .95rem; font-weight: 700; color: #d8f3e2; }
+      .adjust-box .val { font-family: "Sora", sans-serif; font-weight: 800; font-size: 2.4rem; color: #fff; line-height: 1.15; }
+      .adjust-box p { font-size: .95rem; font-weight: 600; color: #eafff1; margin-top: 6px; line-height: 1.5; }
+      .calc-total p { font-size: .92rem; color: #b9c6d8; margin-top: 6px; line-height: 1.5; }
       .save-box .val { font-family: "Sora", sans-serif; font-weight: 800; font-size: 1.4rem; line-height: 1.25; }
       .save-box p { font-size: .93rem; color: #3d2f10; margin-top: 4px; line-height: 1.5; }
       .fees { margin-top: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 18px; }
@@ -501,7 +502,7 @@
                 <div class="field">
                   <label for="f-inicio">Início da obra (mês/ano)</label>
                   <input type="month" id="f-inicio" min="2000-01" max="2035-12" />
-                  <p class="hint">Para estimar multa, juros e MAED pelo atraso.</p>
+                  <p class="hint">Para a estimativa ficar completa.</p>
                 </div>
                 <div class="field">
                   <label for="f-termino">Término da obra (mês/ano)</label>
@@ -1443,10 +1444,10 @@
             el.barCutVal.textContent = fmtBRL.format(totalComAjuste);
             el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(totalComAjuste / totalSemAjuste * 100, 1.5)) : 0) + "%";
             el.adjustNote.textContent = acr.total > 0
-              ? "Inclui multa, juros e MAED estimados pelo atraso. Como conseguir essa redução: eu te explico na reunião."
+              ? "Como conseguir esse desconto? Eu te explico na reunião."
               : acr.estado === "sem-datas"
-                ? "Informe o início e o término da obra para incluir multa, juros e MAED estimados pelo atraso."
-                : "É quanto pode ficar aplicando o fator de ajuste. Como conseguir: eu te explico na reunião.";
+                ? "Informe o início e o término da obra para a estimativa ficar completa. Como conseguir esse desconto? Eu te explico na reunião."
+                : "Como conseguir esse desconto? Eu te explico na reunião.";
             el.saveVal.textContent = fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")";
             el.saveTxt.textContent = economia > 0
               ? "É a redução estimada sobre o INSS da aferição indireta, se for feito da forma correta."

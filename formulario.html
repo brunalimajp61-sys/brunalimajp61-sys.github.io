@@ -139,6 +139,10 @@
       .result-block .lbl strong{color:#fff}
       .result-block .val{font-family:"Sora",sans-serif;font-weight:800;font-size:1.55rem;color:#fff;line-height:1.2;margin-top:4px}
       .result-block p{font-size:.9rem;color:var(--navy-soft);margin-top:6px;line-height:1.55}
+      .result-block-destaque{background:#1e7a45;border:2.5px solid #2e9e5b;box-shadow:0 8px 24px rgba(46,158,91,.35);padding:18px 20px}
+      .result-block-destaque .lbl{color:#d8f3e2;font-weight:700}
+      .result-block-destaque .val{font-size:2.1rem}
+      .result-block-destaque p{color:#eafff1;font-weight:600;font-size:.95rem}
       .save-box{margin-top:16px;background:var(--gold);color:#02255b;border-radius:12px;padding:16px 18px}
       .save-box .val{font-family:"Sora",sans-serif;font-weight:800;font-size:1.32rem;line-height:1.3}
       .save-box p{font-size:.93rem;color:#3d2f10;margin-top:4px;line-height:1.5}
@@ -379,8 +383,8 @@
                     <input type="month" id="f-termino" min="2015-01" max="2035-12" />
                   </div>
                 </div>
-                <p class="hint">Se a obra ainda está em andamento, coloca o mês em que você espera terminar. É com essas datas que eu estimo os acréscimos de atraso, para o valor ficar o mais próximo possível do que a Receita cobra.</p>
-                <p class="error">Coloca o mês e o ano de início e de término da obra — com o término depois do início — para eu estimar os acréscimos de atraso.</p>
+                <p class="hint">Se a obra ainda está em andamento, coloca o mês em que você espera terminar. É com essas datas que a estimativa fica completa, o mais próximo possível do que a Receita cobra.</p>
+                <p class="error">Coloca o mês e o ano de início e de término da obra — com o término depois do início — para a estimativa ficar completa.</p>
               </div>
 
 <div class="field">
@@ -446,7 +450,7 @@
 
             <div class="previa-empty" id="previaEmpty">
               <strong>Falta só a área da obra.</strong><br />
-              Preenche a área principal da obra que eu te mostro aqui o INSS da Receita, a estimativa com o fator de ajuste, a economia estimada e os meus honorários. Com as datas de início e término, a estimativa já inclui os acréscimos de atraso.
+              Preenche a área principal da obra que eu te mostro aqui o INSS da Receita, a estimativa com o fator de ajuste, a economia estimada e os meus honorários.
             </div>
 
             <div id="previaBody" hidden>
@@ -467,7 +471,7 @@
                   <div class="val" id="calcTotal">—</div>
                   <p>É o valor que a Receita apura para a sua obra.</p>
                 </div>
-                <div class="result-block">
+                <div class="result-block result-block-destaque">
                   <span class="lbl"><strong id="ajusteLbl">2 · Estimativa com o fator de ajuste</strong></span>
                   <div class="val" id="ajusteVal">—</div>
                   <p id="ajusteTxt"></p>
@@ -993,20 +997,18 @@
           el.rAjusteLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
           if (ehPF) {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
-            el.ajusteTxt.textContent = acrescimos > 0
-              ? "Já inclui acréscimos estimados de atraso de " + fmtBRL.format(acrescimos) + " (multa, juros e MAED) para o período informado."
-              : acr.estado === "sem-datas"
-                ? "Informe o início e o término da obra para incluir multa, juros e MAED estimados pelo atraso."
-                : acr.estado === "incompleto"
-                  ? "Informe também o início da obra para estimar os acréscimos pelo atraso."
-                  : acr.estado === "erro"
-                    ? "Confira as datas: o término está antes do início da obra."
-                    : "Sem acréscimos de atraso no período informado.";
+            el.ajusteTxt.textContent = acr.estado === "sem-datas"
+              ? "Informe o início e o término da obra para a estimativa ficar completa. Como conseguir esse desconto? Eu te explico na reunião."
+              : acr.estado === "incompleto"
+                ? "Informe também o início da obra para a estimativa ficar completa. Como conseguir esse desconto? Eu te explico na reunião."
+                : acr.estado === "erro"
+                  ? "Confira as datas: o término está antes do início da obra."
+                  : "Como conseguir esse desconto? Eu te explico na reunião.";
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita" + (acrescimos > 0 ? ", já considerando os acréscimos de atraso" : "") + (honorFixo ? "." : ". É sobre essa economia que os meus honorários são calculados.");
+              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita" + (honorFixo ? "." : ". É sobre essa economia que os meus honorários são calculados.");
               el.feeTxt.textContent = honorFixo ? "" : "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: a conferir na reunião";
@@ -1022,7 +1024,7 @@
             el.rHonor.textContent = fmtBRL.format(honorarios);
           } else {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
-            el.ajusteTxt.textContent = pjNota;
+            el.ajusteTxt.textContent = pjNota + " Como conseguir essa redução? Eu te explico na reunião.";
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
