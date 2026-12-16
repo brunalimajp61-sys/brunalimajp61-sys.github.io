@@ -484,10 +484,10 @@
               </div>
 
               <div class="fees">
-                <h3 id="feeTitle">Meus honorários: 20% da economia estimada</h3>
+                <h3 id="feeTitle">Meus honorários</h3>
                 <div class="fee-row"><span id="feeInssLbl">Estimativa com o fator de ajuste</span><b id="feeInss">—</b></div>
-                <div class="fee-row"><span id="feeHonorLbl">Honorários (20% da economia estimada)</span><b id="feeHonor">—</b></div>
-                <div class="fee-row grand" id="feeTotalRow"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
+                <div class="fee-row"><span id="feeHonorLbl">Honorários</span><b id="feeHonor">—</b></div>
+                <div class="fee-row grand" id="feeTotalRow" style="display:none"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
                 <p id="feeTxt"></p>
               </div>
 
@@ -530,7 +530,7 @@
                   <div><span>INSS pela aferição indireta (Receita)</span><b id="r-inss">—</b></div>
                   <div><span id="rAjusteLbl">Estimativa com o fator de ajuste</span><b id="r-ajuste">—</b></div>
                   <div><span>Economia estimada</span><b id="r-eco">—</b></div>
-                  <div><span id="rHonorLbl">Honorários (20% da economia estimada)</span><b id="r-honor">—</b></div>
+                  <div><span id="rHonorLbl">Honorários</span><b id="r-honor">—</b></div>
                   <div><span>Reunião</span><b id="r-reuniao">—</b></div>
                 </div>
               </div>
@@ -656,7 +656,15 @@
         var SITUACAO = { terminou: "Já terminou", construindo: "Ainda construindo", "vai-comecar": "Ainda vou começar" };
         var ALIQ = 0.368; // alíquota total aplicada sobre a RMT, na aferição indireta (IN 2.021/2021)
         var PATRONAL = 0.20; // INSS patronal sobre o valor dos recibos, na estimativa com fator de ajuste
-        var HONOR_PCT = 0.20; // honorários = 20% da economia estimada, já considerando os acréscimos de atraso
+        var HONOR_PCT = 0.20; // honorários líquidos = 20% da economia estimada, já considerando os acréscimos de atraso
+        // Taxa do link de pagamento Mercado Pago, recebimento na
+        // hora (antecipação), em 12x: 4,98% (crédito à vista na
+        // hora) + 17,28% (parcelamento em 12x) = 22,26% sobre o
+        // valor bruto cobrado. Para a visitante, só aparece o
+        // parcelado em até 12x, já com as taxas embutidas, de
+        // forma que a Bruna receba líquidos os honorários.
+        // Trocar aqui se a taxa mudar.
+        var TAXA_MERCADO_PAGO_12X = 0.2226;
         var MAED_POR_COMPETENCIA = 100; // MAED estimada: R$ 100 por competência em atraso, conforme definido pela Bruna
         // Referência da regularização: dezembro/2026. Selic acumulada no mês (%),
         // série 4390 do SGS/Banco Central, meses fechados até novembro/2026.
@@ -976,19 +984,19 @@
           }
           var economia = inssAjuste !== null ? Math.max(0, inssAfericao - inssAjuste) : null;
           var pctEco = economia !== null && inssAfericao > 0 ? economia / inssAfericao : null;
-          // Honorários: máximo entre 20% da economia estimada e o
-          // mínimo de R$ 1.297,00, sempre (qualquer destinação/área).
-          // Quando o mínimo se aplica, sem total nem comparação.
-          var honorFixo = economia !== null && economia > 0 && Math.max(0, economia) * HONOR_PCT < 1297;
+          // Honorários líquidos: máximo entre 20% da economia
+          // estimada e o mínimo de R$ 1.297,00, sempre (qualquer
+          // destinação/área). Apresentação só parcelada em até
+          // 12x, com as taxas embutidas (ver TAXA_MERCADO_PAGO_12X).
           var honorarios = economia !== null ? (economia > 0 ? Math.max(1297, Math.max(0, economia) * HONOR_PCT) : 0) : null;
-          el.feeTitle.textContent = honorFixo
-            ? "Meus honorários para esse serviço: " + fmtBRL.format(honorarios)
-            : "Meus honorários: 20% da economia estimada";
-          el.feeHonorLbl.textContent = honorFixo ? "Honorários (valor fixo)" : "Honorários (20% da economia estimada)";
-          el.rHonorLbl.textContent = honorFixo ? "Honorários (valor fixo)" : "Honorários (20% da economia estimada)";
-          el.feeTotalRow.style.display = honorFixo ? "none" : "";
-          var totalDesembolso = inssAjuste !== null ? inssAjuste + honorarios : inssAfericao;
-          var ficaComCliente = economia !== null ? economia - honorarios : null;
+          var honorBruto = honorarios > 0 ? honorarios / (1 - TAXA_MERCADO_PAGO_12X) : 0;
+          var honorParcela = honorBruto / 12;
+          el.feeTitle.textContent = honorarios > 0
+            ? "Meus honorários: em até 12x de " + fmtBRL.format(honorParcela)
+            : "Meus honorários";
+          el.feeHonorLbl.textContent = "Honorários";
+          el.rHonorLbl.textContent = "Honorários";
+          el.feeTotalRow.style.display = "none";
 
           el.total.textContent = fmtBRL.format(inssAfericao);
           el.barFullVal.textContent = fmtBRL.format(inssAfericao);
@@ -1008,8 +1016,8 @@
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita" + (honorFixo ? "." : ". É sobre essa economia que os meus honorários são calculados.");
-              el.feeTxt.textContent = honorFixo ? "" : "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
+              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita.";
+              el.feeTxt.textContent = "";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: a conferir na reunião";
               el.saveTxt.textContent = "Neste cenário, a estimativa não mostra economia. O que dá para fazer no seu caso — inclusive decadência — a gente avalia na reunião.";
@@ -1017,11 +1025,10 @@
             }
             el.feeInssLbl.textContent = "Estimativa com o fator de ajuste";
             el.feeInss.textContent = fmtBRL.format(inssAjuste);
-            el.feeHonor.textContent = fmtBRL.format(honorarios);
-            el.feeTotal.textContent = fmtBRL.format(totalDesembolso);
+            el.feeHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
             el.rAjuste.textContent = fmtBRL.format(inssAjuste);
             el.rEco.textContent = economia > 0 ? fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")" : "A conferir na reunião";
-            el.rHonor.textContent = fmtBRL.format(honorarios);
+            el.rHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
           } else {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
             el.ajusteTxt.textContent = pjNota + " Como conseguir essa redução? Eu te explico na reunião.";
@@ -1029,8 +1036,8 @@
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita, conferidas as notas na reunião" + (honorFixo ? "." : ". É sobre essa economia que os meus honorários são calculados.");
-              el.feeTxt.textContent = honorFixo ? "" : "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
+              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita, conferidas as notas na reunião.";
+              el.feeTxt.textContent = "";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: informe as notas";
               el.saveTxt.textContent = "Com notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas, a estimativa mostra a redução. Os honorários incidem sobre a economia que de fato acontecer.";
@@ -1038,17 +1045,16 @@
             }
             el.feeInssLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
             el.feeInss.textContent = fmtBRL.format(inssAjuste);
-            el.feeHonor.textContent = fmtBRL.format(honorarios);
-            el.feeTotal.textContent = fmtBRL.format(totalDesembolso);
+            el.feeHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
             el.rAjuste.textContent = fmtBRL.format(inssAjuste);
             el.rEco.textContent = economia > 0 ? fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")" : "Informe as notas";
-            el.rHonor.textContent = fmtBRL.format(honorarios);
+            el.rHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
           }
           el.rInss.textContent = fmtBRL.format(inssAfericao);
 
           last = {
             inssAfericao: inssAfericao, inssAjuste: inssAjuste, economia: economia, pctEco: pctEco,
-            honorarios: honorarios, honorFixo: honorFixo, totalDesembolso: totalDesembolso, ehPF: ehPF,
+            honorarios: honorarios, honorBruto: honorBruto, honorParcela: honorParcela, ehPF: ehPF,
             pctMinimo: pctMinimo, remMinima: remMinima, rmt: rmt,
             patronal: patronal, multaMora: multaMora, jurosSelic: jurosSelic, maed: maed,
             acrescimos: acrescimos, competenciasAtraso: competenciasAtraso, nMeses: nMeses,
@@ -1121,12 +1127,9 @@
               : (last.economia > 0
                   ? "3) Economia estimada: " + fmtBRL.format(last.economia) + " (" + fmtPct(last.pctEco) + ")"
                   : "3) Economia estimada: informe as notas de estrutura/paredes externas"),
-            last.honorFixo
-              ? "Honorários (valor fixo): " + fmtBRL.format(last.honorarios)
-              : "Honorários (20% da economia estimada): " + fmtBRL.format(last.honorarios),
-            last.honorFixo ? null : (last.ehPF
-              ? "Total estimado (fator de ajuste + honorários): " + fmtBRL.format(last.totalDesembolso)
-              : "Total estimado (estimativa com pré-fabricados/pré-moldados + honorários): " + fmtBRL.format(last.totalDesembolso)),
+            "Honorários líquidos: " + fmtBRL.format(last.honorarios) +
+              "; bruto parcelado: " + fmtBRL.format(last.honorBruto) +
+              " (12x de " + fmtBRL.format(last.honorParcela) + ")",
             "",
             "Reunião: vou agendar (ou já agendei) minha reunião pelo link da sua agenda — segunda a sexta, 8h–11h e 13h–17h, por Google Meet, com confirmação por e-mail.",
             "Te mando este resumo para você já conhecer a minha obra antes da reunião."

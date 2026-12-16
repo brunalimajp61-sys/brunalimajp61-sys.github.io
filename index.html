@@ -548,10 +548,10 @@
                   <p id="saveTxt"></p>
                 </div>
                 <div class="fees" id="feesBox">
-                  <h3 id="feeTitle">Meus honorários: 20% da economia estimada</h3>
+                  <h3 id="feeTitle">Meus honorários</h3>
                   <div class="fee-row"><span id="feeInssLbl">Estimativa com o fator de ajuste</span><b id="feeInss">—</b></div>
-                  <div class="fee-row"><span id="feeHonorLbl">Honorários (20% da economia estimada)</span><b id="feeHonor">—</b></div>
-                  <div class="fee-row grand" id="feeTotalRow"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
+                  <div class="fee-row"><span id="feeHonorLbl">Honorários</span><b id="feeHonor">—</b></div>
+                  <div class="fee-row grand" id="feeTotalRow" style="display:none"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
                   <p id="feeTxt"></p>
                 </div>
                 <div class="calc-ctas">
@@ -1454,32 +1454,32 @@
               : "Neste cenário, a estimativa não mostra economia. Eu confirmo o seu caso na análise gratuita.";
           }
 
-          // Honorários: máximo entre 20% da economia estimada e o
-          // mínimo de R$ 1.297,00, sempre (qualquer destinação/área).
-          // Quando o mínimo se aplica, só se mostram a economia e o
-          // honorário, sem total nem comparação.
-          var honorFixo = honorEconomia > 0 && Math.max(0, honorEconomia) * 0.20 < 1297;
+          // Honorários líquidos: máximo entre 20% da economia
+          // estimada e o mínimo de R$ 1.297,00, sempre (qualquer
+          // destinação/área). Para a visitante, só aparece o
+          // parcelado em até 12x, já com as taxas embutidas, de
+          // forma que a Bruna receba líquidos os honorários.
+          // Taxa do link de pagamento Mercado Pago, recebimento
+          // na hora (antecipação), em 12x: 4,98% (crédito à vista
+          // na hora) + 17,28% (parcelamento em 12x) = 22,26% sobre
+          // o valor bruto cobrado. Trocar aqui se a taxa mudar.
+          var TAXA_MERCADO_PAGO_12X = 0.2226;
           var honorarios = honorEconomia > 0 ? Math.max(1297, Math.max(0, honorEconomia) * 0.20) : 0;
-          var totalDesembolso = honorEstimativa + honorarios;
-          var ficaComCliente = honorEconomia - honorarios;
+          var honorBruto = honorarios > 0 ? honorarios / (1 - TAXA_MERCADO_PAGO_12X) : 0;
+          var honorParcela = honorBruto / 12;
           el.feeInssLbl.textContent = resp === "pj"
             ? "Estimativa com pré-fabricados/pré-moldados"
             : "Estimativa com o fator de ajuste";
           el.feeInss.textContent = fmtBRL.format(honorEstimativa);
-          el.feeHonor.textContent = fmtBRL.format(honorarios);
-          el.feeTotal.textContent = fmtBRL.format(totalDesembolso);
-          el.feeTitle.textContent = honorFixo
-            ? "Meus honorários para esse serviço: " + fmtBRL.format(honorarios)
-            : "Meus honorários: 20% da economia estimada";
-          el.feeHonorLbl.textContent = honorFixo
-            ? "Honorários (valor fixo)"
-            : "Honorários (20% da economia estimada)";
-          el.feeTotalRow.style.display = honorFixo ? "none" : "";
-          el.feeTxt.textContent = honorFixo
+          el.feeHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
+          el.feeTitle.textContent = honorarios > 0
+            ? "Meus honorários: em até 12x de " + fmtBRL.format(honorParcela)
+            : "Meus honorários";
+          el.feeHonorLbl.textContent = "Honorários";
+          el.feeTotalRow.style.display = "none";
+          el.feeTxt.textContent = honorEconomia > 0
             ? ""
-            : honorEconomia > 0
-              ? "Dos " + fmtBRL.format(honorEconomia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer."
-              : "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
+            : "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
 
           // Resumo guardado para a base de leads (enviado uma vez,
           // quando a pessoa simula — ver agendamento abaixo).
@@ -1499,16 +1499,14 @@
               ? ". Estimativa com pré-fabricados/pré-moldados: " + el.adjustVal.textContent +
                 ". Cenário: " + pjCenario +
                 ". Economia estimada: " + el.saveVal.textContent +
-                (honorFixo
-                  ? ". Honorários (valor fixo): " + fmtBRL.format(honorarios) + "."
-                  : ". Honorários estimados (20% da economia): " + fmtBRL.format(honorarios) +
-                    ". Total estimado (estimativa com pré-fabricados/pré-moldados + honorários): " + fmtBRL.format(totalDesembolso) + ".")
+                ". Honorários líquidos: " + fmtBRL.format(honorarios) +
+                "; bruto parcelado: " + fmtBRL.format(honorBruto) +
+                " (12x de " + fmtBRL.format(honorParcela) + ")."
               : ". Estimativa com fator de ajuste: " + el.adjustVal.textContent +
                 ". Economia estimada: " + el.saveVal.textContent +
-                (honorFixo
-                  ? ". Honorários (valor fixo): " + fmtBRL.format(honorarios) + "."
-                  : ". Honorários estimados (20% da economia): " + fmtBRL.format(honorarios) +
-                    ". Total estimado (fator de ajuste + honorários): " + fmtBRL.format(totalDesembolso) + "."));
+                ". Honorários líquidos: " + fmtBRL.format(honorarios) +
+                "; bruto parcelado: " + fmtBRL.format(honorBruto) +
+                " (12x de " + fmtBRL.format(honorParcela) + ").");
 
           // Botão do WhatsApp: se a pessoa já se identificou no
           // pop-up, a mensagem leva nome, e-mail, telefone e os
@@ -1528,10 +1526,9 @@
                   " (" + pjCenario + ")"
                 : ", estimativa com fator de ajuste de " + el.adjustVal.textContent) +
               ", economia estimada de " + el.saveVal.textContent +
-              (honorFixo
-                ? ", honorários de " + fmtBRL.format(honorarios) + " (valor fixo)"
-                : ", honorários estimados de " + fmtBRL.format(honorarios) +
-                  " e total estimado de " + fmtBRL.format(totalDesembolso)) +
+              ", honorários líquidos de " + fmtBRL.format(honorarios) +
+              " (bruto parcelado de " + fmtBRL.format(honorBruto) +
+              ", 12x de " + fmtBRL.format(honorParcela) + ")" +
               ". Quero saber como reduzir.";
             whats.href = "https://wa.me/5534997316667?text=" + encodeURIComponent(msg);
           }
