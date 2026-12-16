@@ -925,8 +925,8 @@
 
           // 2ª conta — estimativa com o fator de ajuste (IN RFB nº 2.021/2021, art. 33).
           // Só obra predial de pessoa física. A regrinha: recibos de remuneração
-          // declarada vinculada à obra de no mínimo 50% da RMT (área total até
-          // 350 m²) ou 70% da RMT (acima de 350 m²), com DCTFWeb em todo o período
+          // declarada vinculada à obra de no mínimo 50% da remuneração sem
+          // deduzir o concreto usinado (área total até 350 m²) ou 70% (acima), com DCTFWeb em todo o período
           // de execução. Sobre o valor desses recibos incide só o INSS patronal de
           // 20%. Os recibos são distribuídos igualmente pelos meses da obra
           // (início a término, inclusive) e, por competência em atraso na
@@ -943,7 +943,9 @@
           // e a prévia pede as datas para incluir multa, juros e MAED.
           var ehPF = resp === "pf";
           var pctMinimo = areaTotal <= 350 ? 0.50 : 0.70;
-          var remMinima = rmt * pctMinimo;
+          // Fator de ajuste sobre a remuneração SEM deduzir o concreto
+          // usinado (regra da Bruna): o usinado só reduz a aferição.
+          var remMinima = remuneracao * pctMinimo;
           var recibos = Math.max(decl, remMinima);
           var patronal = ehPF ? recibos * PATRONAL : null;
           var nMeses = periodoValido ? fimIdx - iniIdx + 1 : 0;
@@ -965,11 +967,11 @@
           var inssAjuste = ehPF ? patronal + acrescimos : null;
           if (!ehPF) {
             if (notasPrefab >= limiarNotas && notasPrefab > 0) {
-              inssAjuste = (decl + Math.max(0, rmt * 0.30 - decl)) * ALIQ;
+              inssAjuste = (decl + Math.max(0, remuneracao * 0.30 - decl)) * ALIQ; // 70% sobre a remuneração sem deduzir o usinado
               pjCenario = "redução de 70% (notas de " + fmtBRL.format(notasPrefab) + ", acima dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
               pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "): a remuneração cai 70%. Confirmo as notas na reunião.";
             } else if (notasPrefab > 0 && tipo === "alvenaria") {
-              inssAjuste = (decl + Math.max(0, Math.max(0, cod * dest.mo.mista * cat.f - deducaoUsinado) - decl)) * ALIQ;
+              inssAjuste = (decl + Math.max(0, Math.max(0, cod * dest.mo.mista * cat.f) - decl)) * ALIQ; // base mista sem deduzir o usinado
               pjCenario = "obra mista (notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
               pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " não atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "; faltariam " + fmtBRL.format(limiarNotas - notasPrefab) + " em notas para a redução de 70%). Com as notas que você tem, a obra entra como mista.";
             } else if (notasPrefab > 0) {

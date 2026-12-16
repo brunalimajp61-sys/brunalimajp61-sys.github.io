@@ -1393,10 +1393,12 @@
             el.barCutLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
             el.adjustLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
             var limiarNotas = cod * 0.40;
-            var baseMista = Math.max(0, cod * dest.mo.mista * cat.f - dedUsinado);
+            // Estimativa PJ sem deduzir o usinado (regra da Bruna): a dedução
+            // do concreto usinado só vale na aferição indireta.
+            var baseMista = Math.max(0, cod * dest.mo.mista * cat.f);
             if (notasPrefab >= limiarNotas && notasPrefab > 0) {
               pjCenario = "redução de 70% (notas de " + fmtBRL.format(notasPrefab) + ", acima dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
-              pjEstimativa = (decl + Math.max(0, base * 0.30 - decl)) * ALIQ;
+              pjEstimativa = (decl + Math.max(0, rmt * 0.30 - decl)) * ALIQ; // 70% sobre a remuneração sem deduzir o usinado
               el.adjustNote.textContent = "Suas notas de " + fmtBRL.format(notasPrefab) + " atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "): a remuneração cai 70%. Confirmo as notas na análise gratuita.";
             } else if (notasPrefab > 0 && tipo === "alvenaria") {
               pjCenario = "obra mista (notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
@@ -1425,7 +1427,9 @@
             el.barCutLbl.textContent = "Estimativa com o fator de ajuste";
             el.adjustLbl.textContent = "Estimativa com o fator de ajuste";
             var limiar = areaTotal <= 350 ? 0.5 : 0.7;
-            var minima = limiar * base;
+            // Fator de ajuste sobre a remuneração SEM deduzir o concreto
+            // usinado (regra da Bruna): o usinado só reduz a aferição.
+            var minima = limiar * rmt;
             var recibos = Math.max(decl, minima);
             var patronal = recibos * 0.20; // INSS patronal sobre os recibos
             // Acréscimos só sobre o patronal dos recibos que ainda
