@@ -480,10 +480,10 @@
               </div>
 
               <div class="fees">
-                <h3>Meus honorários: 20% da economia estimada</h3>
+                <h3 id="feeTitle">Meus honorários: 20% da economia estimada</h3>
                 <div class="fee-row"><span id="feeInssLbl">Estimativa com o fator de ajuste</span><b id="feeInss">—</b></div>
-                <div class="fee-row"><span>Honorários (20% da economia estimada)</span><b id="feeHonor">—</b></div>
-                <div class="fee-row grand"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
+                <div class="fee-row"><span id="feeHonorLbl">Honorários (20% da economia estimada)</span><b id="feeHonor">—</b></div>
+                <div class="fee-row grand" id="feeTotalRow"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
                 <p id="feeTxt"></p>
               </div>
 
@@ -526,7 +526,7 @@
                   <div><span>INSS pela aferição indireta (Receita)</span><b id="r-inss">—</b></div>
                   <div><span id="rAjusteLbl">Estimativa com o fator de ajuste</span><b id="r-ajuste">—</b></div>
                   <div><span>Economia estimada</span><b id="r-eco">—</b></div>
-                  <div><span>Honorários (20% da economia estimada)</span><b id="r-honor">—</b></div>
+                  <div><span id="rHonorLbl">Honorários (20% da economia estimada)</span><b id="r-honor">—</b></div>
                   <div><span>Reunião</span><b id="r-reuniao">—</b></div>
                 </div>
               </div>
@@ -805,6 +805,10 @@
           barCut: document.getElementById("barCut"),
           saveVal: document.getElementById("saveVal"),
           saveTxt: document.getElementById("saveTxt"),
+          feeTitle: document.getElementById("feeTitle"),
+          feeHonorLbl: document.getElementById("feeHonorLbl"),
+          feeTotalRow: document.getElementById("feeTotalRow"),
+          rHonorLbl: document.getElementById("rHonorLbl"),
           feeInssLbl: document.getElementById("feeInssLbl"),
           feeInss: document.getElementById("feeInss"),
           feeHonor: document.getElementById("feeHonor"),
@@ -968,7 +972,17 @@
           }
           var economia = inssAjuste !== null ? Math.max(0, inssAfericao - inssAjuste) : null;
           var pctEco = economia !== null && inssAfericao > 0 ? economia / inssAfericao : null;
-          var honorarios = economia !== null ? Math.max(0, economia) * HONOR_PCT : null;
+          // Residência com área principal inferior a 100 m²: honorário
+          // fixo de R$ 1.300,00 (mínimo), sem total nem comparação.
+          var destResidencial = ["unifamiliar", "multifamiliar", "popular", "conjunto"].indexOf(el.dest.value) >= 0;
+          var honorFixo = destResidencial && ap < 100 && economia !== null && economia > 0;
+          var honorarios = economia !== null ? (honorFixo ? 1300 : Math.max(0, economia) * HONOR_PCT) : null;
+          el.feeTitle.textContent = honorFixo
+            ? "Meus honorários para esse serviço: " + fmtBRL.format(honorarios)
+            : "Meus honorários: 20% da economia estimada";
+          el.feeHonorLbl.textContent = honorFixo ? "Honorários (valor fixo)" : "Honorários (20% da economia estimada)";
+          el.rHonorLbl.textContent = honorFixo ? "Honorários (valor fixo)" : "Honorários (20% da economia estimada)";
+          el.feeTotalRow.style.display = honorFixo ? "none" : "";
           var totalDesembolso = inssAjuste !== null ? inssAjuste + honorarios : inssAfericao;
           var ficaComCliente = economia !== null ? economia - honorarios : null;
 
@@ -992,8 +1006,8 @@
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita" + (acrescimos > 0 ? ", já considerando os acréscimos de atraso" : "") + ". É sobre essa economia que os meus honorários são calculados.";
-              el.feeTxt.textContent = "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
+              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita" + (acrescimos > 0 ? ", já considerando os acréscimos de atraso" : "") + (honorFixo ? "." : ". É sobre essa economia que os meus honorários são calculados.");
+              el.feeTxt.textContent = honorFixo ? "" : "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: a conferir na reunião";
               el.saveTxt.textContent = "Neste cenário, a estimativa não mostra economia. O que dá para fazer no seu caso — inclusive decadência — a gente avalia na reunião.";
@@ -1013,8 +1027,8 @@
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita, conferidas as notas na reunião. É sobre essa economia que os meus honorários são calculados.";
-              el.feeTxt.textContent = "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
+              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita, conferidas as notas na reunião" + (honorFixo ? "." : ". É sobre essa economia que os meus honorários são calculados.");
+              el.feeTxt.textContent = honorFixo ? "" : "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: informe as notas";
               el.saveTxt.textContent = "Com notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas, a estimativa mostra a redução. Os honorários são 20% da economia que de fato acontecer.";
@@ -1032,7 +1046,7 @@
 
           last = {
             inssAfericao: inssAfericao, inssAjuste: inssAjuste, economia: economia, pctEco: pctEco,
-            honorarios: honorarios, totalDesembolso: totalDesembolso, ehPF: ehPF,
+            honorarios: honorarios, honorFixo: honorFixo, totalDesembolso: totalDesembolso, ehPF: ehPF,
             pctMinimo: pctMinimo, remMinima: remMinima, rmt: rmt,
             patronal: patronal, multaMora: multaMora, jurosSelic: jurosSelic, maed: maed,
             acrescimos: acrescimos, competenciasAtraso: competenciasAtraso, nMeses: nMeses,
@@ -1105,10 +1119,12 @@
               : (last.economia > 0
                   ? "3) Economia estimada: " + fmtBRL.format(last.economia) + " (" + fmtPct(last.pctEco) + ")"
                   : "3) Economia estimada: informe as notas de estrutura/paredes externas"),
-            "Honorários (20% da economia estimada): " + fmtBRL.format(last.honorarios),
-            last.ehPF
+            last.honorFixo
+              ? "Honorários (valor fixo): " + fmtBRL.format(last.honorarios)
+              : "Honorários (20% da economia estimada): " + fmtBRL.format(last.honorarios),
+            last.honorFixo ? null : (last.ehPF
               ? "Total estimado (fator de ajuste + honorários): " + fmtBRL.format(last.totalDesembolso)
-              : "Total estimado (estimativa com pré-fabricados/pré-moldados + honorários): " + fmtBRL.format(last.totalDesembolso),
+              : "Total estimado (estimativa com pré-fabricados/pré-moldados + honorários): " + fmtBRL.format(last.totalDesembolso)),
             "",
             "Reunião: vou agendar (ou já agendei) minha reunião pelo link da sua agenda — segunda a sexta, 8h–11h e 13h–17h, por Google Meet, com confirmação por e-mail.",
             "Te mando este resumo para você já conhecer a minha obra antes da reunião."
