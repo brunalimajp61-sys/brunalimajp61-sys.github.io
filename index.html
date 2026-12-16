@@ -1444,10 +1444,10 @@
             el.barCutVal.textContent = fmtBRL.format(totalComAjuste);
             el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(totalComAjuste / totalSemAjuste * 100, 1.5)) : 0) + "%";
             el.adjustNote.textContent = acr.total > 0
-              ? "Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
+              ? "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
               : acr.estado === "sem-datas"
-                ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
-                : "Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião.";
+                ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
+                : "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião.";
             el.saveVal.textContent = fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")";
             el.saveTxt.textContent = economia > 0
               ? "É a redução estimada sobre o INSS da aferição indireta, se for feito da forma correta."

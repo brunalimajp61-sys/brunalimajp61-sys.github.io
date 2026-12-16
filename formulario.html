@@ -1006,12 +1006,12 @@
           if (ehPF) {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
             el.ajusteTxt.textContent = acr.estado === "sem-datas"
-              ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
+              ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
               : acr.estado === "incompleto"
-                ? "Informe também o início da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
+                ? "Informe também o início da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
                 : acr.estado === "erro"
                   ? "Confira as datas: o término está antes do início da obra."
-                  : "Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião.";
+                  : "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião.";
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
