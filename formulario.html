@@ -490,7 +490,7 @@
               <div class="loop-box">
                 <p><strong>O valor da Receita pode cair pela metade ou mais, se for feito da forma correta.</strong> Como isso funciona no seu caso, eu te mostro na reunião — é lá que a gente confirma essa economia.</p>
               </div>
-              <a class="btn btn-primary previa-cta" href="https://calendar.app.google/jopK7PKLnZ8sAfGA6" target="_blank" rel="noopener">Agendar minha reunião de 1 hora</a>
+              <a class="btn btn-primary previa-cta" href="https://calendar.app.google/jopK7PKLnZ8sAfGA6" target="_blank" rel="noopener">Agendar minha reunião</a>
             </div>
 
 <p class="fineprint">Prévia estimativa, com a tabela VAU da Receita de dezembro/2026 e acréscimos de atraso estimados para regularização em dezembro/2026, com a Selic do Banco Central até novembro/2026. Não considera decadência. A mão de obra já declarada, se informada, entra na conta. O valor oficial é o do SERO e da DCTFWeb, os sistemas da Receita, conferido com os seus documentos na reunião.</p>
@@ -502,16 +502,16 @@
               <span class="num">3</span>
               <div>
                 <h2 id="h-reuniao">Agora, a reunião</h2>
-                <p>Você já viu os números. Escolha o dia e a hora na minha agenda: na reunião de 1 hora, a gente confere os documentos, fecha o valor final e assina o contrato.</p>
+                <p>Você já viu os números. Escolha o dia e a hora na minha agenda: na reunião, a gente confere os documentos, fecha o valor final e assina o contrato.</p>
               </div>
             </div>
             <div class="fields">
               <div class="agenda-box">
                 <h3>Agende direto na minha agenda</h3>
-                <p>Reunião online de <strong>1 hora</strong>, por Google Meet, de <strong>segunda a sexta, das 8h às 11h e das 13h às 17h</strong>. Você escolhe um horário livre e a confirmação chega no seu e-mail na hora, já com o link da reunião.</p>
+                <p>Reunião online, por Google Meet, de <strong>segunda a sexta, das 8h às 11h e das 13h às 17h</strong>. Você escolhe um horário livre e a confirmação chega no seu e-mail na hora, já com o link da reunião.</p>
                 <a class="btn btn-primary agenda-btn" href="https://calendar.app.google/jopK7PKLnZ8sAfGA6" target="_blank" rel="noopener">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                  Agendar minha reunião de 1 hora
+                  Agendar minha reunião
                 </a>
                 <p class="agenda-note">Use o mesmo e-mail que você cadastrou aqui, para a confirmação cair na caixa certa.</p>
               </div>
@@ -860,7 +860,7 @@
             : "—";
           el.rNome.textContent = el.nome.value.trim() || "—";
           el.rEmail.textContent = el.email.value.trim() || "—";
-          el.rReuniao.textContent = "Online · 1 hora (seg–sex, 8h–11h e 13h–17h)";
+          el.rReuniao.textContent = "Online (seg–sex, 8h–11h e 13h–17h)";
           var acob = num(el.acob), adesc = num(el.adesc);
           var decl = money(el.decl);
           el.rObra.textContent = ap > 0
@@ -1106,7 +1106,7 @@
               ? "Total estimado (fator de ajuste + honorários): " + fmtBRL.format(last.totalDesembolso)
               : "Total estimado (estimativa com pré-fabricados/pré-moldados + honorários): " + fmtBRL.format(last.totalDesembolso),
             "",
-            "Reunião: vou agendar (ou já agendei) minha reunião de 1 hora pelo link da sua agenda — segunda a sexta, 8h–11h e 13h–17h, por Google Meet, com confirmação por e-mail.",
+            "Reunião: vou agendar (ou já agendei) minha reunião pelo link da sua agenda — segunda a sexta, 8h–11h e 13h–17h, por Google Meet, com confirmação por e-mail.",
             "Te mando este resumo para você já conhecer a minha obra antes da reunião."
           ];
           return lines.filter(function (l) { return l !== null; }).join("\n");
