@@ -1453,14 +1453,12 @@
               : "Neste cenário, a estimativa não mostra economia. Eu confirmo o seu caso na análise gratuita.";
           }
 
-          // Honorários: 20% da economia estimada (mesmo bloco do
-          // formulário), com o total que a pessoa desembolsa. Exceção:
-          // residência com área principal inferior a 100 m² paga
-          // honorário fixo de R$ 1.300,00 (mínimo) — nesse caso só se
-          // mostram a economia e o honorário, sem total nem comparação.
-          var destResidencial = ["unifamiliar", "multifamiliar", "popular", "conjunto-popular"].indexOf(el.dest.value) >= 0;
-          var honorFixo = destResidencial && ap < 100 && honorEconomia > 0;
-          var honorarios = honorFixo ? 1300 : Math.max(0, honorEconomia) * 0.20;
+          // Honorários: máximo entre 20% da economia estimada e o
+          // mínimo de R$ 1.297,00, sempre (qualquer destinação/área).
+          // Quando o mínimo se aplica, só se mostram a economia e o
+          // honorário, sem total nem comparação.
+          var honorFixo = honorEconomia > 0 && Math.max(0, honorEconomia) * 0.20 < 1297;
+          var honorarios = honorEconomia > 0 ? Math.max(1297, Math.max(0, honorEconomia) * 0.20) : 0;
           var totalDesembolso = honorEstimativa + honorarios;
           var ficaComCliente = honorEconomia - honorarios;
           el.feeInssLbl.textContent = resp === "pj"
