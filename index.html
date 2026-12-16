@@ -232,6 +232,15 @@
       .adjust-box p, .calc-total p { font-size: .92rem; color: #b9c6d8; margin-top: 6px; line-height: 1.5; }
       .save-box .val { font-family: "Sora", sans-serif; font-weight: 800; font-size: 1.4rem; line-height: 1.25; }
       .save-box p { font-size: .93rem; color: #3d2f10; margin-top: 4px; line-height: 1.5; }
+      .fees { margin-top: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 18px; }
+      .fees h3 { font-size: 1.02rem; color: #fff; margin-bottom: 10px; }
+      .fees .fee-row { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; font-size: .96rem; border-top: 1px solid rgba(255,255,255,.1); }
+      .fees .fee-row:first-of-type { border-top: 0; }
+      .fees .fee-row span { color: #b9c6d8; }
+      .fees .fee-row b { font-family: "Sora", sans-serif; color: #fff; white-space: nowrap; }
+      .fees .fee-row.grand span { color: var(--gold); font-weight: 800; }
+      .fees .fee-row.grand b { color: var(--gold); font-size: 1.08rem; }
+      .fees p { font-size: .9rem; color: #b9c6d8; margin-top: 10px; line-height: 1.55; }
       .calc-result .btn { margin-top: 20px; }
       .calc-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
       .calc-ctas .btn { flex: 1 1 210px; margin-top: 0; text-align: center; }
@@ -536,6 +545,13 @@
                   <span class="lbl">Economia estimada</span>
                   <div class="val" id="saveVal">—</div>
                   <p id="saveTxt"></p>
+                </div>
+                <div class="fees" id="feesBox">
+                  <h3>Meus honorários: 20% da economia estimada</h3>
+                  <div class="fee-row"><span id="feeInssLbl">Estimativa com o fator de ajuste</span><b id="feeInss">—</b></div>
+                  <div class="fee-row"><span>Honorários (20% da economia estimada)</span><b id="feeHonor">—</b></div>
+                  <div class="fee-row grand"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
+                  <p id="feeTxt"></p>
                 </div>
                 <div class="calc-ctas">
                   <a class="btn btn-primary" id="calcWhats" href="https://wa.me/5534997316667?text=Ol%C3%A1%2C%20Bruna%21%20Fiz%20a%20simula%C3%A7%C3%A3o%20do%20INSS%20da%20minha%20obra%20e%20quero%20saber%20como%20reduzir." target="_blank" rel="noopener">Quero entender como reduzir — WhatsApp</a>
@@ -1184,7 +1200,12 @@
           adjustNote: document.getElementById("adjustNote"),
           saveBox: document.getElementById("saveBox"),
           saveVal: document.getElementById("saveVal"),
-          saveTxt: document.getElementById("saveTxt")
+          saveTxt: document.getElementById("saveTxt"),
+          feeInssLbl: document.getElementById("feeInssLbl"),
+          feeInss: document.getElementById("feeInss"),
+          feeHonor: document.getElementById("feeHonor"),
+          feeTotal: document.getElementById("feeTotal"),
+          feeTxt: document.getElementById("feeTxt")
         };
         var fmtBRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
         function fmtPct(x) {
@@ -1353,6 +1374,7 @@
           // acompanhar a aferição indireta.
           el.saveBox.style.display = "";
           var pjCenario = "", pjEstimativa = null, pjEconomia = 0;
+          var honorEstimativa = null, honorEconomia = 0;
           if (resp !== "pf") {
             // Pessoa jurídica: sem fator social nem fator de ajuste.
             // Pré-fabricados/pré-moldados (art. 25, §§ 16 a 19, e art. 26,
@@ -1381,6 +1403,7 @@
               el.adjustNote.textContent = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui em cima.";
             }
             pjEconomia = Math.max(0, totalSemAjuste - pjEstimativa);
+            honorEstimativa = pjEstimativa; honorEconomia = pjEconomia;
             el.adjustVal.textContent = fmtBRL.format(pjEstimativa);
             el.barCutVal.textContent = fmtBRL.format(pjEstimativa);
             el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(pjEstimativa / totalSemAjuste * 100, 1.5)) : 0) + "%";
@@ -1401,6 +1424,7 @@
             var totalComAjuste = patronal + acr.total;
             var economia = Math.max(0, totalSemAjuste - totalComAjuste);
             var pctEco = totalSemAjuste > 0 ? economia / totalSemAjuste : 0;
+            honorEstimativa = totalComAjuste; honorEconomia = economia;
 
             el.datasHint.textContent = acr.estado === "erro"
               ? "Confira as datas: o término está antes do início da obra."
@@ -1421,6 +1445,21 @@
               : "Neste cenário, a estimativa não mostra economia. Eu confirmo o seu caso na análise gratuita.";
           }
 
+          // Honorários: 20% da economia estimada (mesmo bloco do
+          // formulário), com o total que a pessoa desembolsa.
+          var honorarios = Math.max(0, honorEconomia) * 0.20;
+          var totalDesembolso = honorEstimativa + honorarios;
+          var ficaComCliente = honorEconomia - honorarios;
+          el.feeInssLbl.textContent = resp === "pj"
+            ? "Estimativa com pré-fabricados/pré-moldados"
+            : "Estimativa com o fator de ajuste";
+          el.feeInss.textContent = fmtBRL.format(honorEstimativa);
+          el.feeHonor.textContent = fmtBRL.format(honorarios);
+          el.feeTotal.textContent = fmtBRL.format(totalDesembolso);
+          el.feeTxt.textContent = honorEconomia > 0
+            ? "Dos " + fmtBRL.format(honorEconomia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer."
+            : "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
+
           // Resumo guardado para a base de leads (enviado uma vez,
           // quando a pessoa simula — ver agendamento abaixo).
           window.__brunaResumo =
@@ -1438,9 +1477,12 @@
               ? ". Estimativa com pré-fabricados/pré-moldados: " + el.adjustVal.textContent +
                 ". Cenário: " + pjCenario +
                 ". Economia estimada: " + el.saveVal.textContent +
-                ". Honorários estimados (20% da economia): " + fmtBRL.format(pjEconomia * 0.20) + "."
+                ". Honorários estimados (20% da economia): " + fmtBRL.format(honorarios) +
+                ". Total estimado (estimativa com pré-fabricados/pré-moldados + honorários): " + fmtBRL.format(totalDesembolso) + "."
               : ". Estimativa com fator de ajuste: " + el.adjustVal.textContent +
-                ". Economia estimada: " + el.saveVal.textContent + ".");
+                ". Economia estimada: " + el.saveVal.textContent +
+                ". Honorários estimados (20% da economia): " + fmtBRL.format(honorarios) +
+                ". Total estimado (fator de ajuste + honorários): " + fmtBRL.format(totalDesembolso) + ".");
 
           // Botão do WhatsApp: se a pessoa já se identificou no
           // pop-up, a mensagem leva nome, e-mail, telefone e os
@@ -1456,6 +1498,8 @@
                   " (" + pjCenario + ")"
                 : ", estimativa com fator de ajuste de " + el.adjustVal.textContent) +
               ", economia estimada de " + el.saveVal.textContent +
+              ", honorários estimados de " + fmtBRL.format(honorarios) +
+              " e total estimado de " + fmtBRL.format(totalDesembolso) +
               ". Quero saber como reduzir.";
             whats.href = "https://wa.me/5534997316667?text=" + encodeURIComponent(msg);
           }
