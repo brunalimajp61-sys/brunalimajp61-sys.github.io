@@ -1444,10 +1444,10 @@
             el.barCutVal.textContent = fmtBRL.format(totalComAjuste);
             el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(totalComAjuste / totalSemAjuste * 100, 1.5)) : 0) + "%";
             el.adjustNote.textContent = acr.total > 0
-              ? "Como conseguir esse desconto? Eu te explico na reunião."
+              ? "Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
               : acr.estado === "sem-datas"
-                ? "Informe o início e o término da obra para a estimativa ficar completa. Como conseguir esse desconto? Eu te explico na reunião."
-                : "Como conseguir esse desconto? Eu te explico na reunião.";
+                ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
+                : "Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião.";
             el.saveVal.textContent = fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")";
             el.saveTxt.textContent = economia > 0
               ? "É a redução estimada sobre o INSS da aferição indireta, se for feito da forma correta."
@@ -1526,9 +1526,8 @@
                   " (" + pjCenario + ")"
                 : ", estimativa com fator de ajuste de " + el.adjustVal.textContent) +
               ", economia estimada de " + el.saveVal.textContent +
-              ", honorários líquidos de " + fmtBRL.format(honorarios) +
-              " (bruto parcelado de " + fmtBRL.format(honorBruto) +
-              ", 12x de " + fmtBRL.format(honorParcela) + ")" +
+              ", honorários em até 12x de " + fmtBRL.format(honorParcela) +
+              " no cartão de crédito" +
               ". Quero saber como reduzir.";
             whats.href = "https://wa.me/5534997316667?text=" + encodeURIComponent(msg);
           }

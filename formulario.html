@@ -1006,12 +1006,12 @@
           if (ehPF) {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
             el.ajusteTxt.textContent = acr.estado === "sem-datas"
-              ? "Informe o início e o término da obra para a estimativa ficar completa. Como conseguir esse desconto? Eu te explico na reunião."
+              ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
               : acr.estado === "incompleto"
-                ? "Informe também o início da obra para a estimativa ficar completa. Como conseguir esse desconto? Eu te explico na reunião."
+                ? "Informe também o início da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião."
                 : acr.estado === "erro"
                   ? "Confira as datas: o término está antes do início da obra."
-                  : "Como conseguir esse desconto? Eu te explico na reunião.";
+                  : "Esse valor pode ser dividido em até 60x na Receita Federal. Como conseguir esse desconto? Eu te explico na reunião.";
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
@@ -1083,7 +1083,11 @@
           return { ok: !firstBad, firstBad: firstBad };
         }
 
-        function resumoTexto() {
+        // interno=true: versão completa só para a base de leads da Bruna
+        // (decomposição e honorários líquidos/bruto). Sem o parâmetro:
+        // versão da cliente (WhatsApp e arquivo baixável), sem o mecanismo
+        // da redução e com honorários só em até 12x no cartão de crédito.
+        function resumoTexto(interno) {
           var dest = DEST[el.dest.value];
           var catNome = el.cat.options[el.cat.selectedIndex].text;
           var lines = [
@@ -1112,14 +1116,14 @@
             "Prévia que apareceu para mim (IN RFB nº 2.021/2021, VAU dez/2026)",
             "1) INSS pela aferição indireta da Receita: " + fmtBRL.format(last.inssAfericao),
             last.ehPF
-              ? "2) Estimativa com o fator de ajuste (art. 33), já com acréscimos de atraso: " + fmtBRL.format(last.inssAjuste)
+              ? "2) Estimativa com o fator de ajuste (art. 33)" + (interno ? ", já com acréscimos de atraso" : "") + ": " + fmtBRL.format(last.inssAjuste)
               : "2) Estimativa com pré-fabricados/pré-moldados: " + fmtBRL.format(last.inssAjuste) + " — cenário: " + last.pjCenario,
-            last.ehPF ? "   Decomposição da estimativa (referência: regularização em dez/2026):" : null,
-            last.ehPF ? "   - INSS patronal (20% sobre os recibos): " + fmtBRL.format(last.patronal) : null,
-            last.ehPF ? "   - Multa de mora (0,33% ao dia, teto de 20%): " + fmtBRL.format(last.multaMora) : null,
-            last.ehPF ? "   - Juros de mora (Selic acumulada + 1% no mês do pagamento): " + fmtBRL.format(last.jurosSelic) : null,
-            last.ehPF ? "   - MAED (R$ 100 por competência em atraso; " + last.competenciasAtraso + (last.competenciasAtraso === 1 ? " competência" : " competências") + "): " + fmtBRL.format(last.maed) : null,
-            last.ehPF ? "   - Acréscimos de atraso estimados: " + fmtBRL.format(last.acrescimos) : null,
+            interno && last.ehPF ? "   Decomposição da estimativa (referência: regularização em dez/2026):" : null,
+            interno && last.ehPF ? "   - INSS patronal (20% sobre os recibos): " + fmtBRL.format(last.patronal) : null,
+            interno && last.ehPF ? "   - Multa de mora (0,33% ao dia, teto de 20%): " + fmtBRL.format(last.multaMora) : null,
+            interno && last.ehPF ? "   - Juros de mora (Selic acumulada + 1% no mês do pagamento): " + fmtBRL.format(last.jurosSelic) : null,
+            interno && last.ehPF ? "   - MAED (R$ 100 por competência em atraso; " + last.competenciasAtraso + (last.competenciasAtraso === 1 ? " competência" : " competências") + "): " + fmtBRL.format(last.maed) : null,
+            interno && last.ehPF ? "   - Acréscimos de atraso estimados: " + fmtBRL.format(last.acrescimos) : null,
             last.ehPF
               ? (last.economia > 0
                   ? "3) Economia estimada: " + fmtBRL.format(last.economia) + " (" + fmtPct(last.pctEco) + ")"
@@ -1127,9 +1131,11 @@
               : (last.economia > 0
                   ? "3) Economia estimada: " + fmtBRL.format(last.economia) + " (" + fmtPct(last.pctEco) + ")"
                   : "3) Economia estimada: informe as notas de estrutura/paredes externas"),
-            "Honorários líquidos: " + fmtBRL.format(last.honorarios) +
-              "; bruto parcelado: " + fmtBRL.format(last.honorBruto) +
-              " (12x de " + fmtBRL.format(last.honorParcela) + ")",
+            interno
+              ? "Honorários líquidos: " + fmtBRL.format(last.honorarios) +
+                "; bruto parcelado: " + fmtBRL.format(last.honorBruto) +
+                " (12x de " + fmtBRL.format(last.honorParcela) + ")"
+              : "Honorários: em até 12x de " + fmtBRL.format(last.honorParcela) + " no cartão de crédito",
             "",
             "Reunião: vou agendar (ou já agendei) minha reunião pelo link da sua agenda — segunda a sexta, 8h–11h e 13h–17h, por Google Meet, com confirmação por e-mail.",
             "Te mando este resumo para você já conhecer a minha obra antes da reunião."
@@ -1154,10 +1160,12 @@
         document.getElementById("btnEnviar").addEventListener("click", function () {
           if (!guardAction()) return;
           var resumo = resumoTexto();
-          // Registra o resumo na base de leads (uma vez por resumo), sem travar o envio.
-          if (resumo !== ultimoResumoRegistrado) {
-            ultimoResumoRegistrado = resumo;
-            enviarLead({ nome: el.nome.value.trim(), email: el.email.value.trim(), telefone: el.whats.value.trim() }, resumo);
+          var resumoInterno = resumoTexto(true);
+          // Registra o resumo completo na base de leads (uma vez por resumo),
+          // sem travar o envio. O WhatsApp leva a versão limpa da cliente.
+          if (resumoInterno !== ultimoResumoRegistrado) {
+            ultimoResumoRegistrado = resumoInterno;
+            enviarLead({ nome: el.nome.value.trim(), email: el.email.value.trim(), telefone: el.whats.value.trim() }, resumoInterno);
           }
           el.feedback.innerHTML = "<strong>Abrindo o WhatsApp da Bruna.</strong> O resumo da sua simulação já vai preenchido na mensagem: é só apertar enviar. Ela recebe os dados da sua obra e a prévia por lá.";
           el.feedback.classList.add("show");
