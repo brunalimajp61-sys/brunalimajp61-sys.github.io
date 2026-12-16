@@ -549,7 +549,7 @@
                 </div>
                 <div class="fees" id="feesBox">
                   <h3 id="feeTitle">Meus honorários</h3>
-                  <div class="fee-row"><span id="feeInssLbl">Estimativa com o fator de ajuste</span><b id="feeInss">—</b></div>
+                  <div class="fee-row" style="display:none"><span id="feeInssLbl">Estimativa com o fator de ajuste</span><b id="feeInss">—</b></div>
                   <div class="fee-row"><span id="feeHonorLbl">Honorários</span><b id="feeHonor">—</b></div>
                   <div class="fee-row grand" id="feeTotalRow" style="display:none"><span>Total estimado que você desembolsa</span><b id="feeTotal">—</b></div>
                   <p id="feeTxt"></p>
@@ -1473,7 +1473,7 @@
           el.feeInss.textContent = fmtBRL.format(honorEstimativa);
           el.feeHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
           el.feeTitle.textContent = honorarios > 0
-            ? "Meus honorários: em até 12x de " + fmtBRL.format(honorParcela)
+            ? "Meus honorários: em até 12x de " + fmtBRL.format(honorParcela) + " no cartão de crédito"
             : "Meus honorários";
           el.feeHonorLbl.textContent = "Honorários";
           el.feeTotalRow.style.display = "none";
