@@ -747,9 +747,13 @@
           var fim = parseMes(el.termino.value);
           if (ini === null && fim === null) return zero;
           if (ini === null) { zero.estado = "incompleto"; return zero; }
-          if (fim === null || fim >= REF_MES) { zero.estado = "andamento"; return zero; }
-          if (fim < ini) { zero.estado = "erro"; return zero; }
-          zero.estado = "ok";
+          if (fim !== null && fim < ini) { zero.estado = "erro"; return zero; }
+          // Obra em andamento (término futuro ou em branco): os recibos
+          // se distribuem por todos os meses da obra, mas multa, juros
+          // e MAED incidem só nas competências já vencidas até hoje.
+          var andamento = fim === null || fim >= REF_MES;
+          if (fim === null) fim = REF_MES;
+          zero.estado = andamento ? "andamento" : "ok";
           if (principalAdicional <= 0) return zero;
           var meses = fim - ini + 1;
           var mensal = principalAdicional / meses;

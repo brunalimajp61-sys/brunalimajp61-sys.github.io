@@ -1290,16 +1290,20 @@
         // nº 9.430/1996, art. 61), juros pela Selic acumulada do mês
         // seguinte ao vencimento até o mês anterior ao pagamento, mais
         // 1% no mês do pagamento, e MAED de R$ 100 por competência em
-        // atraso. Obra em andamento ou sem atraso: sem acréscimos.
+        // atraso. Obra em andamento: acréscimos só nas competências já vencidas.
         function acrescimos(principalAdicional) {
           var zero = { multa: 0, juros: 0, maed: 0, total: 0, competencias: 0, estado: "sem-datas" };
           var ini = parseMes(el.inicio.value);
           var fim = parseMes(el.termino.value);
           if (ini === null && fim === null) return zero;
           if (ini === null) { zero.estado = "incompleto"; return zero; }
-          if (fim === null || fim >= REF_MES) { zero.estado = "andamento"; return zero; }
-          if (fim < ini) { zero.estado = "erro"; return zero; }
-          zero.estado = "ok";
+          if (fim !== null && fim < ini) { zero.estado = "erro"; return zero; }
+          // Obra em andamento (término futuro ou em branco): os recibos
+          // se distribuem por todos os meses da obra, mas multa, juros
+          // e MAED incidem só nas competências já vencidas até hoje.
+          var andamento = fim === null || fim >= REF_MES;
+          if (fim === null) fim = REF_MES;
+          zero.estado = andamento ? "andamento" : "ok";
           if (principalAdicional <= 0) return zero;
           var meses = fim - ini + 1;
           var mensal = principalAdicional / meses;
