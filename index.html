@@ -507,6 +507,11 @@
                   <label class="seg-opt"><input type="radio" name="resp" value="pj" /><span>Pessoa jurídica</span></label>
                 </div>
               </div>
+<div class="field" id="fld-prefab" hidden>
+                <label for="f-prefab">Notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (R$) — opcional</label>
+                <input type="text" id="f-prefab" inputmode="decimal" placeholder="Ex.: 180.000" autocomplete="off" />
+                <p class="hint">Só valem notas de estrutura e paredes externas pré-fabricadas, pré-moldadas ou metálicas (pilares, vigas, painéis externos), material + montagem. Não valem lajes, fundações, pisos, cobertura/telhado nem repartições internas.</p>
+              </div>
               <div class="field">
                 <span class="flabel" id="lbl-concreto">Usou concreto usinado na obra?</span>
                 <div class="seg" role="radiogroup" aria-labelledby="lbl-concreto">
@@ -545,7 +550,7 @@
                     <div class="bar-track"><div class="bar-fill bar-full"></div></div>
                   </div>
                   <div class="bar-row">
-                    <label><span>Estimativa com o fator de ajuste</span><span id="barCutVal">—</span></label>
+                    <label><span id="barCutLbl">Estimativa com o fator de ajuste</span><span id="barCutVal">—</span></label>
                     <div class="bar-track"><div class="bar-fill bar-cut" id="barCut" style="width:27%"></div></div>
                   </div>
                 </div>
@@ -555,7 +560,7 @@
                   <p id="totalNote"></p>
                 </div>
                 <div class="adjust-box">
-                  <span class="lbl">Estimativa com o fator de ajuste</span>
+                  <span class="lbl" id="adjustLbl">Estimativa com o fator de ajuste</span>
                   <span class="val" id="adjustVal">—</span>
                   <p id="adjustNote"></p>
                 </div>
@@ -1162,6 +1167,10 @@
           termino: document.getElementById("f-termino"),
           datasHint: document.getElementById("datasHint"),
           decl: document.getElementById("f-decl"),
+          prefab: document.getElementById("f-prefab"),
+          fldPrefab: document.getElementById("fld-prefab"),
+          barCutLbl: document.getElementById("barCutLbl"),
+          adjustLbl: document.getElementById("adjustLbl"),
           body: document.getElementById("calcBody"),
           empty: document.getElementById("calcEmpty"),
           total: document.getElementById("calcTotal"),
@@ -1299,6 +1308,8 @@
           var resp = radio("resp");
           var cat = CAT[el.cat.value];
           var decl = money(el.decl);
+          el.fldPrefab.hidden = resp !== "pj";
+          var notasPrefab = resp === "pj" ? money(el.prefab) : 0;
 
           var areaTotal = ap + acob + adesc;
           var eq = dest.equiv(ap);
@@ -1339,14 +1350,45 @@
           // incide sobre a RMT já deduzida dos usinados (base), para
           // acompanhar a aferição indireta.
           el.saveBox.style.display = "";
+          var pjCenario = "", pjEstimativa = null, pjEconomia = 0;
           if (resp !== "pf") {
-            el.adjustVal.textContent = "Não se aplica";
-            el.adjustNote.textContent = "O fator de ajuste não se aplica a obra de pessoa jurídica.";
-            el.barCutVal.textContent = "—";
-            el.barCut.style.width = "100%";
-            el.saveVal.textContent = fmtBRL.format(0);
-            el.saveTxt.textContent = "Na análise gratuita, eu verifico o que pode baixar no seu caso.";
+            // Pessoa jurídica: sem fator social nem fator de ajuste.
+            // Pré-fabricados/pré-moldados (art. 25, §§ 16 a 19, e art. 26,
+            // §§ 2º e 3º): notas de estrutura/paredes externas (material +
+            // montagem) de pelo menos 40% do COD reduzem a remuneração em
+            // 70%; abaixo disso, obra de alvenaria entra como mista.
+            el.barCutLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
+            el.adjustLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
+            var limiarNotas = cod * 0.40;
+            var baseMista = Math.max(0, cod * dest.mo.mista * cat.f - dedUsinado);
+            if (notasPrefab >= limiarNotas && notasPrefab > 0) {
+              pjCenario = "redução de 70% (notas de " + fmtBRL.format(notasPrefab) + ", acima dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
+              pjEstimativa = (decl + Math.max(0, base * 0.30 - decl)) * ALIQ;
+              el.adjustNote.textContent = "Suas notas de " + fmtBRL.format(notasPrefab) + " atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "): a remuneração cai 70%. Confirmo as notas na análise gratuita.";
+            } else if (notasPrefab > 0 && tipo === "alvenaria") {
+              pjCenario = "obra mista (notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
+              pjEstimativa = (decl + Math.max(0, baseMista - decl)) * ALIQ;
+              el.adjustNote.textContent = "Suas notas de " + fmtBRL.format(notasPrefab) + " não atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "; faltariam " + fmtBRL.format(limiarNotas - notasPrefab) + " em notas para a redução de 70%). Com as notas que você tem, a obra entra como mista.";
+            } else if (notasPrefab > 0) {
+              pjCenario = "sem ganho extra (obra já madeira ou mista; notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
+              pjEstimativa = totalSemAjuste;
+              el.adjustNote.textContent = "Sua obra já é madeira ou mista, então as notas abaixo dos 40% do custo da obra (" + fmtBRL.format(limiarNotas) + ") não trazem ganho extra. Atingindo esse valor em notas de estrutura/paredes externas, a remuneração cai 70%.";
+            } else {
+              pjCenario = "sem notas informadas (para a redução de 70%, precisaria de " + fmtBRL.format(limiarNotas) + " em notas)";
+              pjEstimativa = totalSemAjuste;
+              el.adjustNote.textContent = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui em cima.";
+            }
+            pjEconomia = Math.max(0, totalSemAjuste - pjEstimativa);
+            el.adjustVal.textContent = fmtBRL.format(pjEstimativa);
+            el.barCutVal.textContent = fmtBRL.format(pjEstimativa);
+            el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(pjEstimativa / totalSemAjuste * 100, 1.5)) : 0) + "%";
+            el.saveVal.textContent = fmtBRL.format(pjEconomia) + " (" + fmtPct(totalSemAjuste > 0 ? pjEconomia / totalSemAjuste : 0) + ")";
+            el.saveTxt.textContent = pjEconomia > 0
+              ? "É a redução estimada sobre o INSS da aferição indireta, conferidas as notas na análise gratuita."
+              : "Informe as notas de estrutura/paredes externas para ver a redução estimada.";
           } else {
+            el.barCutLbl.textContent = "Estimativa com o fator de ajuste";
+            el.adjustLbl.textContent = "Estimativa com o fator de ajuste";
             var limiar = areaTotal <= 350 ? 0.5 : 0.7;
             var minima = limiar * base;
             var recibos = Math.max(decl, minima);
@@ -1390,8 +1432,13 @@
             (el.inicio.value ? ", início em " + el.inicio.value : "") +
             (el.termino.value ? ", término em " + el.termino.value : "") +
             ". INSS pela aferição indireta: " + el.total.textContent +
-            ". Estimativa com fator de ajuste: " + el.adjustVal.textContent +
-            ". Economia estimada: " + el.saveVal.textContent + ".";
+            (resp === "pj"
+              ? ". Estimativa com pré-fabricados/pré-moldados: " + el.adjustVal.textContent +
+                ". Cenário: " + pjCenario +
+                ". Economia estimada: " + el.saveVal.textContent +
+                ". Honorários estimados (20% da economia): " + fmtBRL.format(pjEconomia * 0.20) + "."
+              : ". Estimativa com fator de ajuste: " + el.adjustVal.textContent +
+                ". Economia estimada: " + el.saveVal.textContent + ".");
 
           // Botão do WhatsApp: se a pessoa já se identificou no
           // pop-up, a mensagem leva nome, e-mail, telefone e os
@@ -1402,7 +1449,10 @@
             var msg = "Olá, Bruna! Sou " + lead.nome + " (" + lead.email + " / " + lead.telefone + "). " +
               "Fiz a simulação do INSS da minha obra (" + dest.nome + ", " + uf + ", " +
               ap + " m²): aferição indireta de " + el.total.textContent +
-              ", estimativa com fator de ajuste de " + el.adjustVal.textContent +
+              (resp === "pj"
+                ? ", estimativa com pré-fabricados/pré-moldados de " + el.adjustVal.textContent +
+                  " (" + pjCenario + ")"
+                : ", estimativa com fator de ajuste de " + el.adjustVal.textContent) +
               ", economia estimada de " + el.saveVal.textContent +
               ". Quero saber como reduzir.";
             whats.href = "https://wa.me/5534997316667?text=" + encodeURIComponent(msg);

@@ -370,6 +370,11 @@
                 <p class="error">Coloca o mês e o ano de início e de término da obra — com o término depois do início — para eu estimar os acréscimos de atraso.</p>
               </div>
 
+<div class="field" id="fld-prefab" hidden>
+                <label for="f-prefab">Notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (R$) — opcional</label>
+                <input type="text" id="f-prefab" inputmode="decimal" placeholder="Ex.: 180.000" autocomplete="off" />
+                <p class="hint">Só valem notas de estrutura e paredes externas pré-fabricadas, pré-moldadas ou metálicas (pilares, vigas, painéis externos), material + montagem. Não valem lajes, fundações, pisos, cobertura/telhado nem repartições internas.</p>
+              </div>
               <div class="field">
                 <span class="flabel" id="lbl-usinado">Usou concreto usinado na obra? <span style="font-weight:500;color:var(--ink-soft)">(o que vem pronto no caminhão betoneira)</span></span>
                 <div class="seg" role="radiogroup" aria-labelledby="lbl-usinado">
@@ -433,7 +438,7 @@
                   <div class="bar-track"><div class="bar-fill bar-full"></div></div>
                 </div>
                 <div class="bar-row">
-                  <label><span>Estimativa com o fator de ajuste</span><span id="barCutVal">—</span></label>
+                  <label><span id="barCutLbl">Estimativa com o fator de ajuste</span><span id="barCutVal">—</span></label>
                   <div class="bar-track"><div class="bar-fill bar-cut" id="barCut" style="width:30%"></div></div>
                 </div>
               </div>
@@ -445,7 +450,7 @@
                   <p>É o valor que a Receita apura para a sua obra.</p>
                 </div>
                 <div class="result-block">
-                  <span class="lbl"><strong>2 · Estimativa com o fator de ajuste</strong></span>
+                  <span class="lbl"><strong id="ajusteLbl">2 · Estimativa com o fator de ajuste</strong></span>
                   <div class="val" id="ajusteVal">—</div>
                   <p id="ajusteTxt"></p>
                 </div>
@@ -501,7 +506,7 @@
                   <div><span>Obra</span><b id="r-obra">—</b></div>
                   <div><span>Período da obra</span><b id="r-periodo">—</b></div>
                   <div><span>INSS pela aferição indireta (Receita)</span><b id="r-inss">—</b></div>
-                  <div><span>Estimativa com o fator de ajuste</span><b id="r-ajuste">—</b></div>
+                  <div><span id="rAjusteLbl">Estimativa com o fator de ajuste</span><b id="r-ajuste">—</b></div>
                   <div><span>Economia estimada</span><b id="r-eco">—</b></div>
                   <div><span>Honorários (20% da economia estimada)</span><b id="r-honor">—</b></div>
                   <div><span>Reunião</span><b id="r-reuniao">—</b></div>
@@ -680,6 +685,11 @@
           total: document.getElementById("calcTotal"),
           ajusteVal: document.getElementById("ajusteVal"),
           ajusteTxt: document.getElementById("ajusteTxt"),
+          ajusteLbl: document.getElementById("ajusteLbl"),
+          barCutLbl: document.getElementById("barCutLbl"),
+          rAjusteLbl: document.getElementById("rAjusteLbl"),
+          prefab: document.getElementById("f-prefab"),
+          fldPrefab: document.getElementById("fld-prefab"),
           barFullVal: document.getElementById("barFullVal"),
           barCutVal: document.getElementById("barCutVal"),
           barCut: document.getElementById("barCut"),
@@ -715,6 +725,7 @@
         var fmtNum = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
         function fmtPct(x) { return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 1 }).format(x * 100) + "%"; }
         function num(input) { var v = parseFloat(String(input.value).replace(",", ".")); return isNaN(v) || v < 0 ? 0 : v; }
+        function money(input) { var v = String(input.value).replace(/[^\d,]/g, "").replace(",", "."); var n = parseFloat(v); return isNaN(n) || n < 0 ? 0 : n; }
         function radio(name) { var r = form.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ""; }
         function fatorSocial(areaTotal) {
           if (areaTotal <= 100) return { f: 0.20, faixa: "até 100 m²" };
@@ -730,6 +741,8 @@
           var dest = DEST[el.dest.value];
           var tipo = radio("tipo");
           var resp = radio("resp");
+          el.fldPrefab.hidden = resp !== "pj";
+          var notasPrefab = resp === "pj" ? money(el.prefab) : 0;
           var cat = CAT[el.cat.value];
           var uf = el.uf.value;
 
@@ -818,7 +831,33 @@
             }
             acrescimos = multaMora + jurosSelic + maed;
           }
+          // Pessoa jurídica: sem fator social nem fator de ajuste.
+          // Pré-fabricados/pré-moldados (art. 25, §§ 16 a 19, e art. 26,
+          // §§ 2º e 3º): notas de estrutura/paredes externas (material +
+          // montagem) de pelo menos 40% do COD reduzem a remuneração em
+          // 70%; abaixo disso, obra de alvenaria entra como mista.
+          var limiarNotas = cod * 0.40;
+          var pjCenario = "", pjNota = "";
           var inssAjuste = ehPF && periodoValido ? patronal + acrescimos : null;
+          if (!ehPF) {
+            if (notasPrefab >= limiarNotas && notasPrefab > 0) {
+              inssAjuste = rmt * 0.30 * ALIQ;
+              pjCenario = "redução de 70% (notas de " + fmtBRL.format(notasPrefab) + ", acima dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
+              pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "): a remuneração cai 70%. Confirmo as notas na reunião.";
+            } else if (notasPrefab > 0 && tipo === "alvenaria") {
+              inssAjuste = Math.max(0, cod * dest.mo.mista * cat.f - deducaoUsinado) * ALIQ;
+              pjCenario = "obra mista (notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
+              pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " não atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "; faltariam " + fmtBRL.format(limiarNotas - notasPrefab) + " em notas para a redução de 70%). Com as notas que você tem, a obra entra como mista.";
+            } else if (notasPrefab > 0) {
+              inssAjuste = inssAfericao;
+              pjCenario = "sem ganho extra (obra já madeira ou mista; notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
+              pjNota = "Sua obra já é madeira ou mista, então as notas abaixo dos 40% do custo da obra (" + fmtBRL.format(limiarNotas) + ") não trazem ganho extra. Atingindo esse valor em notas de estrutura/paredes externas, a remuneração cai 70%.";
+            } else {
+              inssAjuste = inssAfericao;
+              pjCenario = "sem notas informadas (para a redução de 70%, precisaria de " + fmtBRL.format(limiarNotas) + " em notas)";
+              pjNota = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui do lado.";
+            }
+          }
           var economia = inssAjuste !== null ? inssAfericao - inssAjuste : null;
           var pctEco = economia !== null && inssAfericao > 0 ? economia / inssAfericao : null;
           var honorarios = economia !== null ? Math.max(0, economia) * HONOR_PCT : null;
@@ -827,6 +866,9 @@
 
           el.total.textContent = fmtBRL.format(inssAfericao);
           el.barFullVal.textContent = fmtBRL.format(inssAfericao);
+          el.barCutLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
+          el.ajusteLbl.textContent = ehPF ? "2 · Estimativa com o fator de ajuste" : "2 · Estimativa com pré-fabricados/pré-moldados";
+          el.rAjusteLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
           if (ehPF && !periodoValido) {
             el.ajusteVal.textContent = "Informe as datas";
             el.ajusteTxt.textContent = "Coloca o mês e o ano de início e de término da obra aqui do lado: é com eles que eu estimo os acréscimos de atraso e fecho esse valor.";
@@ -866,20 +908,26 @@
             el.rEco.textContent = economia > 0 ? fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")" : "A conferir na reunião";
             el.rHonor.textContent = fmtBRL.format(honorarios);
           } else {
-            el.ajusteVal.textContent = "Não se aplica";
-            el.ajusteTxt.textContent = "Para obra de empresa, essa estimativa não se aplica. O que dá para aproveitar no seu caso, a gente vê na reunião.";
-            el.barCutVal.textContent = "não se aplica";
-            el.barCut.style.width = "100%";
-            el.saveVal.textContent = "3 · Economia estimada: a conferir na reunião";
-            el.saveTxt.textContent = "Os honorários são 20% da economia que de fato acontecer.";
-            el.feeInssLbl.textContent = "INSS pela aferição indireta (Receita)";
-            el.feeInss.textContent = fmtBRL.format(inssAfericao);
-            el.feeHonor.textContent = "a definir na reunião";
-            el.feeTotal.textContent = fmtBRL.format(totalDesembolso) + " + honorários";
-            el.feeTxt.textContent = "O valor fecha depois da conferência dos documentos, na reunião.";
-            el.rAjuste.textContent = "Não se aplica (empresa)";
-            el.rEco.textContent = "A conferir na reunião";
-            el.rHonor.textContent = "20% da economia gerada";
+            el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
+            el.ajusteTxt.textContent = pjNota;
+            el.barCutVal.textContent = fmtBRL.format(inssAjuste);
+            el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
+            if (economia > 0) {
+              el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
+              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita, conferidas as notas na reunião. É sobre essa economia que os meus honorários são calculados.";
+              el.feeTxt.textContent = "Dos " + fmtBRL.format(economia) + " de economia estimada, " + fmtBRL.format(ficaComCliente) + " ficam com você. Eu só recebo se a economia acontecer.";
+            } else {
+              el.saveVal.textContent = "3 · Economia estimada: informe as notas";
+              el.saveTxt.textContent = "Com notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas, a estimativa mostra a redução. Os honorários são 20% da economia que de fato acontecer.";
+              el.feeTxt.textContent = "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
+            }
+            el.feeInssLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
+            el.feeInss.textContent = fmtBRL.format(inssAjuste);
+            el.feeHonor.textContent = fmtBRL.format(honorarios);
+            el.feeTotal.textContent = fmtBRL.format(totalDesembolso);
+            el.rAjuste.textContent = fmtBRL.format(inssAjuste);
+            el.rEco.textContent = economia > 0 ? fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")" : "Informe as notas";
+            el.rHonor.textContent = fmtBRL.format(honorarios);
           }
           el.rInss.textContent = fmtBRL.format(inssAfericao);
 
@@ -891,7 +939,8 @@
             acrescimos: acrescimos, competenciasAtraso: competenciasAtraso, nMeses: nMeses,
             iniIdx: iniIdx, fimIdx: fimIdx, periodoValido: periodoValido,
             usouUsinado: usouUsinado, deducaoUsinado: deducaoUsinado,
-            areaEq: areaEq, cod: cod, vau: vau, eq: eq
+            areaEq: areaEq, cod: cod, vau: vau, eq: eq,
+            notasPrefab: notasPrefab, limiarNotas: limiarNotas, pjCenario: pjCenario
           };
         }
 
@@ -933,12 +982,13 @@
             "Situação: " + SITUACAO[radio("situacao")],
             "Período da obra: " + fmtMesAno(last.iniIdx) + " a " + fmtMesAno(last.fimIdx) + " (" + last.nMeses + (last.nMeses === 1 ? " mês" : " meses") + ")",
             "Concreto usinado: " + (last.usouUsinado ? "Sim, usei (tenho a nota fiscal)" : "Não usei"),
+            !last.ehPF ? "Notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas: " + (last.notasPrefab > 0 ? fmtBRL.format(last.notasPrefab) : "não informadas") : null,
             "",
             "Prévia que apareceu para mim (IN RFB nº 2.021/2021, VAU dez/2026)",
             "1) INSS pela aferição indireta da Receita: " + fmtBRL.format(last.inssAfericao),
             last.ehPF
               ? "2) Estimativa com o fator de ajuste (art. 33), já com acréscimos de atraso: " + fmtBRL.format(last.inssAjuste)
-              : "2) Fator de ajuste (art. 33): não se aplica a obra de empresa",
+              : "2) Estimativa com pré-fabricados/pré-moldados: " + fmtBRL.format(last.inssAjuste) + " — cenário: " + last.pjCenario,
             last.ehPF ? "   Decomposição da estimativa (referência: regularização em dez/2026):" : null,
             last.ehPF ? "   - INSS patronal (20% sobre os recibos): " + fmtBRL.format(last.patronal) : null,
             last.ehPF ? "   - Multa de mora (0,33% ao dia, teto de 20%): " + fmtBRL.format(last.multaMora) : null,
@@ -949,13 +999,13 @@
               ? (last.economia > 0
                   ? "3) Economia estimada: " + fmtBRL.format(last.economia) + " (" + fmtPct(last.pctEco) + ")"
                   : "3) Economia estimada: a conferir na reunião (estimativa com acréscimos não ficou abaixo da aferição)")
-              : "3) Economia estimada: a conferir na reunião",
-            last.ehPF
-              ? "Honorários (20% da economia estimada): " + fmtBRL.format(last.honorarios)
-              : "Honorários: 20% da economia gerada, a definir na reunião",
+              : (last.economia > 0
+                  ? "3) Economia estimada: " + fmtBRL.format(last.economia) + " (" + fmtPct(last.pctEco) + ")"
+                  : "3) Economia estimada: informe as notas de estrutura/paredes externas"),
+            "Honorários (20% da economia estimada): " + fmtBRL.format(last.honorarios),
             last.ehPF
               ? "Total estimado (fator de ajuste + honorários): " + fmtBRL.format(last.totalDesembolso)
-              : "Total de referência (aferição indireta, sem honorários): " + fmtBRL.format(last.totalDesembolso),
+              : "Total estimado (estimativa com pré-fabricados/pré-moldados + honorários): " + fmtBRL.format(last.totalDesembolso),
             "",
             "Reunião: vou agendar (ou já agendei) minha reunião de 1 hora pelo link da sua agenda — segunda a sexta, 8h–11h e 13h–17h, por Google Meet, com confirmação por e-mail.",
             "Te mando este resumo para você já conhecer a minha obra antes da reunião."
