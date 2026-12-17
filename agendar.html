@@ -318,7 +318,10 @@
 
         var hoje = hojeSP();
         var dias = []; // {chave, ano, mes, dia, semana}
-        for (var i = 0; i < 21; i++) {
+        // no máximo 2 semanas: a semana atual e a próxima
+        var dowHoje = new Date(Date.UTC(hoje.ano, hoje.mes - 1, hoje.dia)).getUTCDay();
+        var ateSextaProxima = (5 - (dowHoje === 0 ? 7 : dowHoje)) + 7;
+        for (var i = 0; i <= ateSextaProxima; i++) {
           var dt = new Date(Date.UTC(hoje.ano, hoje.mes - 1, hoje.dia + i));
           var semana = dt.getUTCDay();
           if (semana === 0 || semana === 6) continue; // só segunda a sexta
