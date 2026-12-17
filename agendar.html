@@ -182,7 +182,7 @@
         </section>
 
         <h2>Escolha o dia e o horário</h2>
-        <p class="hint">Segunda a sexta, às 9h, 10h, 14h, 15h ou 16h (horário de Brasília). A reunião dura 1 hora, por vídeo.</p>
+        <p class="hint">Segunda a sexta, às 9h, 10h, 14h, 15h ou 16h (horário de Brasília), por vídeo.</p>
 
         <div class="alert" id="apiAlert" role="alert">
           <p><b>Não consegui carregar os horários agora.</b></p>
@@ -478,7 +478,7 @@
             return;
           }
           els.confirmTxt.textContent =
-            "Sua reunião: " + rotuloDia(selecionado.dia) + ", às " + selecionado.hora + "h (horário de Brasília), online, 1 hora.";
+            "Sua reunião: " + rotuloDia(selecionado.dia) + ", às " + selecionado.hora + "h (horário de Brasília), online.";
           els.confirmBtn.disabled = false;
         }
 
@@ -548,7 +548,7 @@
                 els.booking.hidden = true;
                 els.doneWhen.textContent =
                   "Sua reunião é " + rotuloDia(selecionado.dia) + ", às " + selecionado.hora +
-                  "h (horário de Brasília), online e com 1 hora de duração.";
+                  "h (horário de Brasília), online.";
                 if (data.meet) {
                   els.doneMeet.href = data.meet;
                 } else {
