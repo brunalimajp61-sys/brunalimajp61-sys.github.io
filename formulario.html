@@ -753,6 +753,25 @@
         // anterior ao pagamento, mais 1% no mês do pagamento, e MAED de
         // R$ 100 por competência com DCTFWeb em atraso. Obra em
         // andamento ou sem atraso: sem acréscimos. (Espelho da landing.)
+
+        // Decadência (CTN art. 173, I; IN RFB 2.021/2021 arts. 29 e 42):
+        // meses de obra até dezembro do ano (referência - 6) não podem
+        // mais ser cobrados. Em 2026: meses até dez/2020. A remuneração
+        // entra proporcional aos meses não decadentes.
+        function decadencia() {
+          var ini = parseMes(el.inicio.value);
+          var fim = parseMes(el.termino.value);
+          var corte = (Math.floor(REF_MES / 12) - 6) * 12 + 11;
+          if (ini === null || fim === null || fim < ini)
+            return { fator: 1, total: false, parcial: false, corte: corte };
+          var meses = fim - ini + 1;
+          var mesesDec = Math.max(0, Math.min(fim, corte) - ini + 1);
+          if (fim > corte && ini > corte) mesesDec = 0;
+          return { fator: meses > 0 ? (meses - mesesDec) / meses : 1,
+                   total: mesesDec === meses, parcial: mesesDec > 0 && mesesDec < meses,
+                   corte: corte };
+        }
+
         function acrescimosCalc(principalAdicional) {
           var zero = { multa: 0, juros: 0, maed: 0, total: 0, competencias: 0, estado: "sem-datas" };
           var ini = parseMes(el.inicio.value);
@@ -769,7 +788,9 @@
           if (principalAdicional <= 0) return zero;
           var meses = fim - ini + 1;
           var mensal = principalAdicional / meses;
+          var corteDec = (Math.floor(REF_MES / 12) - 6) * 12 + 11;
           for (var c = ini; c <= fim; c++) {
+            if (c <= corteDec) continue; // mês decadente: sem acréscimo
             var venc = vencimento(c);
             if (REF > venc) {
               var dias = Math.round((REF - venc) / 86400000);
@@ -880,7 +901,7 @@
             : "—";
           el.rNome.textContent = el.nome.value.trim() || "—";
           el.rEmail.textContent = el.email.value.trim() || "—";
-          el.rReuniao.textContent = "Online (seg–sex, 8h–11h e 13h–17h)";
+          el.rReuniao.textContent = "Online com a equipe (seg–sex, 9h, 10h, 14h, 15h ou 16h)";
           var acob = num(el.acob), adesc = num(el.adesc);
           var decl = money(el.decl);
           el.rObra.textContent = ap > 0
@@ -917,6 +938,9 @@
           // não decadente = 100%. Exige a nota fiscal do usinado vinculada à obra.
           var usouUsinado = radio("usinado") === "sim";
           var deducaoUsinado = usouUsinado ? cod * 0.05 * USINADO[uf][dest.idx] * cat.usin : 0;
+          var dec = decadencia();
+          remuneracao = remuneracao * dec.fator;
+          deducaoUsinado = deducaoUsinado * dec.fator;
           var rmt = Math.max(0, remuneracao - deducaoUsinado); // RMT — base da aferição
           var saldo = Math.max(0, rmt - decl);
           // Aferição indireta: contribuições sobre o já declarado + 36,8%
@@ -990,7 +1014,7 @@
           // estimada e o mínimo de R$ 1.297,00, sempre (qualquer
           // destinação/área). Apresentação só parcelada em até
           // 12x, com as taxas embutidas (ver TAXA_MERCADO_PAGO_12X).
-          var honorarios = economia !== null ? (economia > 0 ? Math.max(1297, Math.max(0, economia) * HONOR_PCT) : 0) : null;
+          var honorarios = economia !== null ? (economia > 0 ? Math.max(1297, Math.max(0, economia) * HONOR_PCT) : (dec.total ? 1297 : 0)) : null;
           var honorBruto = honorarios > 0 ? honorarios / (1 - TAXA_MERCADO_PAGO_12X) : 0;
           var honorParcela = honorBruto / 12;
           el.feeTitle.textContent = honorarios > 0

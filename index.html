@@ -1301,6 +1301,25 @@
         // seguinte ao vencimento até o mês anterior ao pagamento, mais
         // 1% no mês do pagamento, e MAED de R$ 100 por competência em
         // atraso. Obra em andamento: acréscimos só nas competências já vencidas.
+
+        // Decadência (CTN art. 173, I; IN RFB 2.021/2021 arts. 29 e 42):
+        // meses de obra até dezembro do ano (referência - 6) não podem
+        // mais ser cobrados. Em 2026: meses até dez/2020. A remuneração
+        // entra proporcional aos meses não decadentes.
+        function decadencia() {
+          var ini = parseMes(el.inicio.value);
+          var fim = parseMes(el.termino.value);
+          var corte = (Math.floor(REF_MES / 12) - 6) * 12 + 11;
+          if (ini === null || fim === null || fim < ini)
+            return { fator: 1, total: false, parcial: false, corte: corte };
+          var meses = fim - ini + 1;
+          var mesesDec = Math.max(0, Math.min(fim, corte) - ini + 1);
+          if (fim > corte && ini > corte) mesesDec = 0;
+          return { fator: meses > 0 ? (meses - mesesDec) / meses : 1,
+                   total: mesesDec === meses, parcial: mesesDec > 0 && mesesDec < meses,
+                   corte: corte };
+        }
+
         function acrescimos(principalAdicional) {
           var zero = { multa: 0, juros: 0, maed: 0, total: 0, competencias: 0, estado: "sem-datas" };
           var ini = parseMes(el.inicio.value);
@@ -1317,7 +1336,9 @@
           if (principalAdicional <= 0) return zero;
           var meses = fim - ini + 1;
           var mensal = principalAdicional / meses;
+          var corteDec = (Math.floor(REF_MES / 12) - 6) * 12 + 11;
           for (var c = ini; c <= fim; c++) {
+            if (c <= corteDec) continue; // mês decadente: sem acréscimo
             var venc = vencimento(c);
             if (REF > venc) {
               var dias = Math.round((REF - venc) / 86400000);
@@ -1366,6 +1387,9 @@
           var usinado = radio("concreto") === "sim";
           var aplicUsinado = el.cat.value === "reforma" ? 0.35 : (el.cat.value === "demolicao" ? 0 : 1);
           var dedUsinado = usinado ? cod * (USINADO[uf][dest.idx] / 100) * 0.05 * aplicUsinado : 0;
+          var dec = decadencia();
+          rmt = rmt * dec.fator;
+          dedUsinado = dedUsinado * dec.fator;
           var base = Math.max(0, rmt - dedUsinado);
           var saldo = Math.max(0, base - decl);
 
@@ -1374,7 +1398,11 @@
           var totalSemAjuste = (decl + saldo) * ALIQ;
           el.total.textContent = fmtBRL.format(totalSemAjuste);
           el.barFullVal.textContent = fmtBRL.format(totalSemAjuste);
-          el.totalNote.textContent = dedUsinado > 0
+          el.totalNote.textContent = dec.total
+            ? "Sua obra está em período decadente: comprovadas as datas, o INSS pode ser zero. Nossa equipe confirma na reunião."
+            : dec.parcial
+              ? "Parte da obra está em período decadente e já saiu da conta, proporcional aos meses."
+              : dedUsinado > 0
             ? "Concreto usinado já considerado na estimativa."
             : (decl > 0 ? "Inclui as contribuições sobre a mão de obra já declarada." : "");
 
@@ -1474,7 +1502,7 @@
           // na hora) + 17,28% (parcelamento em 12x) = 22,26% sobre
           // o valor bruto cobrado. Trocar aqui se a taxa mudar.
           var TAXA_MERCADO_PAGO_12X = 0.2226;
-          var honorarios = honorEconomia > 0 ? Math.max(1297, Math.max(0, honorEconomia) * 0.20) : 0;
+          var honorarios = honorEconomia > 0 ? Math.max(1297, Math.max(0, honorEconomia) * 0.20) : (dec.total ? 1297 : 0);
           var honorBruto = honorarios > 0 ? honorarios / (1 - TAXA_MERCADO_PAGO_12X) : 0;
           var honorParcela = honorBruto / 12;
           el.feeInssLbl.textContent = resp === "pj"
