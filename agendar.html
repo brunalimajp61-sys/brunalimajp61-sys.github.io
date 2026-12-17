@@ -65,6 +65,17 @@
       .day-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
       .day-head b { font-family: "Sora", sans-serif; font-size: 1.05rem; text-transform: capitalize; }
       .day-head span { color: var(--ink-soft); font-size: .92rem; }
+
+      .week { margin-top: 22px; }
+      .week h3 { font-family: "Sora", sans-serif; font-size: 1rem; margin: 0 0 10px; }
+      .week-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+      table.agenda { border-collapse: collapse; width: 100%; min-width: 560px; }
+      table.agenda th, table.agenda td { border: 1px solid var(--line); padding: 8px 6px; text-align: center; }
+      table.agenda thead th { background: var(--accent-soft); font-family: "Sora", sans-serif; font-size: .85rem; }
+      table.agenda thead th small { display: block; font-weight: 400; color: var(--ink-soft); }
+      table.agenda tbody th { font-family: "Sora", sans-serif; font-size: .9rem; white-space: nowrap; }
+      table.agenda .slot { width: 100%; min-height: 44px; padding: 8px 4px; font-size: .95rem; }
+      table.agenda td.feriado { color: var(--ink-soft); font-size: .8rem; }
       .slots { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
       .slot { min-height: 48px; padding: 10px 18px; border-radius: 10px; border: 1.5px solid var(--accent); background: transparent; color: var(--ink); font-family: "Sora", sans-serif; font-weight: 700; font-size: 1rem; cursor: pointer; }
       .slot:hover:not(:disabled) { background: var(--accent-soft); }
@@ -333,62 +344,82 @@
         function renderDias() {
           els.days.innerHTML = "";
           var agora = Date.now();
+          // agrupa em semanas (segunda a sexta)
+          var semanas = [];
           dias.forEach(function (dia) {
-            var box = document.createElement("section");
-            box.className = "day";
-            var head = document.createElement("div");
-            head.className = "day-head";
-            var b = document.createElement("b");
-            b.textContent = rotuloDia(dia);
-            var span = document.createElement("span");
-            span.textContent = dia.ano;
-            head.appendChild(b); head.appendChild(span);
-            box.appendChild(head);
-
-            if (FERIADOS[dia.chave]) {
-              var nota = document.createElement("p");
-              nota.className = "day-note";
-              nota.textContent = "Feriado — sem reuniões neste dia.";
-              box.appendChild(nota);
-              els.days.appendChild(box);
-              return;
-            }
-
-            var slots = document.createElement("div");
-            slots.className = "slots";
-            var livres = 0;
-            HORAS.forEach(function (hora) {
-              var btn = document.createElement("button");
-              btn.type = "button";
-              btn.className = "slot";
-              btn.textContent = hora + "h";
-              var passado = slotMs(dia, hora) - agora < ANTECEDENCIA_MS;
-              var ocupado = ocupados ? estaOcupado(dia, hora) : true;
-              if (passado || ocupado) {
-                btn.disabled = true;
-                btn.title = passado ? "Horário já passou ou está muito perto" : "Horário ocupado";
-              } else {
-                livres++;
-                if (selecionado && selecionado.dia.chave === dia.chave && selecionado.hora === hora) {
-                  btn.classList.add("sel");
-                  btn.setAttribute("aria-pressed", "true");
-                }
-                btn.addEventListener("click", function () {
-                  selecionado = { dia: dia, hora: hora };
-                  renderDias();
-                  atualizarConfirmacao();
-                });
-              }
-              slots.appendChild(btn);
+            var seg = new Date(Date.UTC(dia.ano, dia.mes - 1, dia.dia - (dia.semana - 1)));
+            var chaveSeg = chaveData(seg.getUTCFullYear(), seg.getUTCMonth() + 1, seg.getUTCDate());
+            var sem = semanas[semanas.length - 1];
+            if (!sem || sem.chave !== chaveSeg) { sem = { chave: chaveSeg, dias: [] }; semanas.push(sem); }
+            sem.dias.push(dia);
+          });
+          semanas.forEach(function (sem) {
+            var sec = document.createElement("section");
+            sec.className = "week";
+            var h3 = document.createElement("h3");
+            var primeiro = sem.dias[0], ultimo = sem.dias[sem.dias.length - 1];
+            h3.textContent = "Semana de " + primeiro.dia + " a " + ultimo.dia + " de " + MESES[ultimo.mes - 1];
+            sec.appendChild(h3);
+            var wrap = document.createElement("div");
+            wrap.className = "week-wrap";
+            var table = document.createElement("table");
+            table.className = "agenda";
+            var thead = document.createElement("thead");
+            var trh = document.createElement("tr");
+            trh.appendChild(document.createElement("th"));
+            sem.dias.forEach(function (dia) {
+              var th = document.createElement("th");
+              th.textContent = DIAS_SEMANA[dia.semana].replace("-feira", "");
+              var small = document.createElement("small");
+              small.textContent = pad(dia.dia) + "/" + pad(dia.mes);
+              th.appendChild(small);
+              trh.appendChild(th);
             });
-            box.appendChild(slots);
-            if (livres === 0) {
-              var cheia = document.createElement("p");
-              cheia.className = "day-note";
-              cheia.textContent = "Sem horários livres neste dia.";
-              box.appendChild(cheia);
-            }
-            els.days.appendChild(box);
+            thead.appendChild(trh);
+            table.appendChild(thead);
+            var tbody = document.createElement("tbody");
+            HORAS.forEach(function (hora) {
+              var tr = document.createElement("tr");
+              var th = document.createElement("th");
+              th.textContent = hora + "h";
+              tr.appendChild(th);
+              sem.dias.forEach(function (dia) {
+                var td = document.createElement("td");
+                if (FERIADOS[dia.chave]) {
+                  td.className = "feriado";
+                  td.textContent = "Feriado";
+                  tr.appendChild(td);
+                  return;
+                }
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "slot";
+                btn.textContent = hora + "h";
+                var passado = slotMs(dia, hora) - agora < ANTECEDENCIA_MS;
+                var ocupado = ocupados ? estaOcupado(dia, hora) : true;
+                if (passado || ocupado) {
+                  btn.disabled = true;
+                  btn.title = passado ? "Horário já passou ou está muito perto" : "Horário ocupado";
+                } else {
+                  if (selecionado && selecionado.dia.chave === dia.chave && selecionado.hora === hora) {
+                    btn.classList.add("sel");
+                    btn.setAttribute("aria-pressed", "true");
+                  }
+                  btn.addEventListener("click", function () {
+                    selecionado = { dia: dia, hora: hora };
+                    renderDias();
+                    atualizarConfirmacao();
+                  });
+                }
+                td.appendChild(btn);
+                tr.appendChild(td);
+              });
+              tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            wrap.appendChild(table);
+            sec.appendChild(wrap);
+            els.days.appendChild(sec);
           });
         }
 
