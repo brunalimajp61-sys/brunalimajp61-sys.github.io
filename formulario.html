@@ -494,7 +494,7 @@
               <div class="loop-box">
                 <p><strong>O valor da Receita pode cair pela metade ou mais, se for feito da forma correta.</strong> Como isso funciona no seu caso, eu te mostro na reunião — é lá que a gente confirma essa economia.</p>
               </div>
-              <a class="btn btn-primary previa-cta" href="https://calendar.app.google/jopK7PKLnZ8sAfGA6" target="_blank" rel="noopener">Agendar minha reunião</a>
+              <a class="btn btn-primary previa-cta" href="agendar.html">Agendar minha reunião</a>
             </div>
 
 <p class="fineprint">Prévia estimativa, com a tabela VAU da Receita de dezembro/2026 e acréscimos de atraso estimados para regularização em dezembro/2026, com a Selic do Banco Central até novembro/2026. Não considera decadência. A mão de obra já declarada, se informada, entra na conta. O valor oficial é o do SERO e da DCTFWeb, os sistemas da Receita, conferido com os seus documentos na reunião.</p>
@@ -513,7 +513,7 @@
               <div class="agenda-box">
                 <h3>Agende direto na minha agenda</h3>
                 <p>Reunião online, por Google Meet, de <strong>segunda a sexta, das 8h às 11h e das 13h às 17h</strong>. Você escolhe um horário livre e a confirmação chega no seu e-mail na hora, já com o link da reunião.</p>
-                <a class="btn btn-primary agenda-btn" href="https://calendar.app.google/jopK7PKLnZ8sAfGA6" target="_blank" rel="noopener">
+                <a class="btn btn-primary agenda-btn" href="agendar.html">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
                   Agendar minha reunião
                 </a>
@@ -1007,13 +1007,14 @@
           el.rAjusteLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
           if (ehPF) {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
+            var txtParcelasRFB = "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião.";
             el.ajusteTxt.textContent = acr.estado === "sem-datas"
-              ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
+              ? "Informe o início e o término da obra para a estimativa ficar completa. " + txtParcelasRFB
               : acr.estado === "incompleto"
-                ? "Informe também o início da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
+                ? "Informe também o início da obra para a estimativa ficar completa. " + txtParcelasRFB
                 : acr.estado === "erro"
                   ? "Confira as datas: o término está antes do início da obra."
-                  : "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião.";
+                  : txtParcelasRFB;
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
@@ -1167,11 +1168,32 @@
           // sem travar o envio. O WhatsApp leva a versão limpa da cliente.
           if (resumoInterno !== ultimoResumoRegistrado) {
             ultimoResumoRegistrado = resumoInterno;
+            try {
+              localStorage.setItem("brunaLead", JSON.stringify({
+                nome: el.nome.value.trim(), email: el.email.value.trim(), telefone: el.whats.value.trim()
+              }));
+              localStorage.setItem("brunaResumo", resumoInterno);
+            } catch (err) { /* ok */ }
             enviarLead({ nome: el.nome.value.trim(), email: el.email.value.trim(), telefone: el.whats.value.trim() }, resumoInterno);
           }
           el.feedback.innerHTML = "<strong>Abrindo o WhatsApp da Bruna.</strong> O resumo da sua simulação já vai preenchido na mensagem: é só apertar enviar. Ela recebe os dados da sua obra e a prévia por lá.";
           el.feedback.classList.add("show");
           window.open("https://wa.me/5534997316667?text=" + encodeURIComponent(resumo), "_blank", "noopener");
+        });
+
+        // Botões de agendamento: guardam lead + resumo para a página
+        // agendar.html não pedir os dados de novo.
+        document.querySelectorAll('a[href="agendar.html"]').forEach(function (a) {
+          a.addEventListener("click", function () {
+            try {
+              if (el.nome.value.trim() && el.email.value.trim() && el.whats.value.trim()) {
+                localStorage.setItem("brunaLead", JSON.stringify({
+                  nome: el.nome.value.trim(), email: el.email.value.trim(), telefone: el.whats.value.trim()
+                }));
+              }
+              localStorage.setItem("brunaResumo", resumoTexto(true));
+            } catch (err) { /* ok */ }
+          });
         });
 
         document.getElementById("btnBaixar").addEventListener("click", function () {
@@ -1282,6 +1304,7 @@
           };
           // Cadastro na base de leads (Google Forms), em segundo plano.
           enviarLead(dados, "");
+          try { localStorage.setItem("brunaLead", JSON.stringify(dados)); } catch (err) { /* ok */ }
           // Pré-preenche os campos existentes e libera a calculadora.
           el.nome.value = dados.nome;
           el.email.value = dados.email;

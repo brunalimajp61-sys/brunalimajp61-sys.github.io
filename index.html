@@ -556,7 +556,7 @@
                 </div>
                 <div class="calc-ctas">
                   <a class="btn btn-primary" id="calcWhats" href="https://wa.me/5534997316667?text=Ol%C3%A1%2C%20Bruna%21%20Fiz%20a%20simula%C3%A7%C3%A3o%20do%20INSS%20da%20minha%20obra%20e%20quero%20saber%20como%20reduzir." target="_blank" rel="noopener">Quero entender como reduzir — WhatsApp</a>
-                  <a class="btn btn-schedule" id="calcSchedule" href="https://calendar.app.google/jopK7PKLnZ8sAfGA6" target="_blank" rel="noopener">Agendar reunião</a>
+                  <a class="btn btn-schedule" id="calcSchedule" href="agendar.html">Agendar reunião</a>
                 </div>
                 <p class="schedule-note">Reuniões de segunda a sexta, das 8h às 11h e das 13h às 17h, por Google Meet. Você escolhe o dia e o horário e recebe a confirmação por e-mail na hora.</p>
               </div>
@@ -892,6 +892,7 @@
         window.__brunaEnviarResumo = function (resumo) {
           if (resumoEnviado || !resumo || !window.__brunaLead) return;
           resumoEnviado = true;
+          try { localStorage.setItem("brunaResumo", resumo); } catch (err) { /* ok */ }
           enviarLead(window.__brunaLead, resumo);
         };
 
@@ -999,6 +1000,11 @@
             origem: "Landing page"
           };
           window.__brunaLead = lead;
+          try {
+            localStorage.setItem("brunaLead", JSON.stringify({
+              nome: lead.nome, email: lead.email, telefone: lead.telefone
+            }));
+          } catch (err) { /* agenda pede os dados se não houver */ }
           enviarLead(lead);
 
           unlocked = true;
@@ -1379,8 +1385,8 @@
           // patronal de 20% — sem os 36,8% da aferição indireta. Com as
           // datas da obra, entram também multa, juros e MAED estimados
           // pelo atraso das competências ainda não declaradas. A mínima
-          // incide sobre a RMT já deduzida dos usinados (base), para
-          // acompanhar a aferição indireta.
+          // incide sobre a remuneração SEM deduzir o concreto usinado
+          // (regra da Bruna): o usinado só reduz a aferição indireta.
           el.saveBox.style.display = "";
           var pjCenario = "", pjEstimativa = null, pjEconomia = 0;
           var honorEstimativa = null, honorEconomia = 0;
@@ -1448,11 +1454,10 @@
             el.adjustVal.textContent = fmtBRL.format(totalComAjuste);
             el.barCutVal.textContent = fmtBRL.format(totalComAjuste);
             el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(totalComAjuste / totalSemAjuste * 100, 1.5)) : 0) + "%";
-            el.adjustNote.textContent = acr.total > 0
-              ? "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
-              : acr.estado === "sem-datas"
-                ? "Informe o início e o término da obra para a estimativa ficar completa. Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião."
-                : "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião.";
+            var txtParcelasRFB = "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Eu te explico na reunião.";
+            el.adjustNote.textContent = acr.estado === "sem-datas" && acr.total === 0
+              ? "Informe o início e o término da obra para a estimativa ficar completa. " + txtParcelasRFB
+              : txtParcelasRFB;
             el.saveVal.textContent = fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")";
             el.saveTxt.textContent = economia > 0
               ? "É a redução estimada sobre o INSS da aferição indireta, se for feito da forma correta."
