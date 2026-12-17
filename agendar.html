@@ -203,10 +203,10 @@
       <section class="done" id="done" aria-live="polite">
         <h2>Reunião agendada!</h2>
         <p id="doneWhen"></p>
-        <p>A confirmação com o link da reunião foi enviada para o seu e-mail. Guarde esse link: é por ele que a gente se encontra no dia.</p>
+        <p>A confirmação com o link da reunião foi enviada para o seu e-mail. Toque em "Confirmar pelo WhatsApp" para receber a confirmação também no seu WhatsApp.</p>
         <div class="btns">
           <a class="btn btn-primary" id="doneMeet" href="#" target="_blank" rel="noopener">Abrir link da reunião</a>
-          <a class="btn btn-whats" href="https://wa.me/5534997316667?text=Ol%C3%A1%2C%20Bruna!%20Acabei%20de%20agendar%20minha%20reuni%C3%A3o%20pelo%20site." target="_blank" rel="noopener">Falar no WhatsApp</a>
+          <a class="btn btn-whats" id="doneWhats" href="https://wa.me/5534997316667" target="_blank" rel="noopener">Confirmar pelo WhatsApp</a>
         </div>
       </section>
     </main>
@@ -254,7 +254,8 @@
           booking: document.getElementById("booking"),
           done: document.getElementById("done"),
           doneWhen: document.getElementById("doneWhen"),
-          doneMeet: document.getElementById("doneMeet")
+          doneMeet: document.getElementById("doneMeet"),
+          doneWhats: document.getElementById("doneWhats")
         };
 
         // ---------- dados do lead (sem pedir duas vezes) ----------
@@ -554,6 +555,10 @@
                 } else {
                   els.doneMeet.hidden = true;
                 }
+                var msgWhats = "Olá, Bruna! Acabei de agendar minha reunião para " +
+                  rotuloDia(selecionado.dia) + ", às " + selecionado.hora + "h." +
+                  (data.meet ? " Link da reunião: " + data.meet : "");
+                els.doneWhats.href = "https://wa.me/5534997316667?text=" + encodeURIComponent(msgWhats);
                 els.done.classList.add("show");
                 els.done.scrollIntoView({ behavior: "smooth", block: "start" });
                 return;
