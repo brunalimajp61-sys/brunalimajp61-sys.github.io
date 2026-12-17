@@ -396,7 +396,6 @@
             table.className = "agenda";
             var thead = document.createElement("thead");
             var trh = document.createElement("tr");
-            trh.appendChild(document.createElement("th"));
             sem.dias.forEach(function (dia) {
               var th = document.createElement("th");
               th.textContent = DIAS_SEMANA[dia.semana].replace("-feira", "");
@@ -410,9 +409,6 @@
             var tbody = document.createElement("tbody");
             HORAS.forEach(function (hora) {
               var tr = document.createElement("tr");
-              var th = document.createElement("th");
-              th.textContent = hora + "h";
-              tr.appendChild(th);
               sem.dias.forEach(function (dia) {
                 var td = document.createElement("td");
                 if (FERIADOS[dia.chave]) {
