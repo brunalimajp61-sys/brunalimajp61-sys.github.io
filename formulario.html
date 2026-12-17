@@ -988,7 +988,7 @@
           // 70%; abaixo disso, obra de alvenaria entra como mista.
           var limiarNotas = cod * 0.40;
           var pjCenario = "", pjNota = "";
-          var inssAjuste = ehPF ? patronal + acrescimos : null;
+          var inssAjuste = ehPF ? Math.min(patronal + acrescimos, inssAfericao) : null; // nunca acima da aferição
           if (!ehPF) {
             if (notasPrefab >= limiarNotas && notasPrefab > 0) {
               inssAjuste = (decl + Math.max(0, remuneracao * 0.30 - decl)) * ALIQ; // 70% sobre a remuneração sem deduzir o usinado

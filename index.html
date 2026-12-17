@@ -1469,7 +1469,7 @@
             // Acréscimos só sobre o patronal dos recibos que ainda
             // faltam declarar; o já declarado não gera atraso aqui.
             var acr = acrescimos(Math.max(0, minima - decl) * 0.20);
-            var totalComAjuste = patronal + acr.total;
+            var totalComAjuste = Math.min(patronal + acr.total, totalSemAjuste); // nunca acima da aferição
             var economia = Math.max(0, totalSemAjuste - totalComAjuste);
             var pctEco = totalSemAjuste > 0 ? economia / totalSemAjuste : 0;
             honorEstimativa = totalComAjuste; honorEconomia = economia;
