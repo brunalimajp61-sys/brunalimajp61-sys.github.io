@@ -995,7 +995,7 @@
               pjCenario = "redução de 70% (notas de " + fmtBRL.format(notasPrefab) + ", acima dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
               pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "): a remuneração cai 70%. Nossa equipe confirma as notas na reunião.";
             } else if (notasPrefab > 0 && tipo === "alvenaria") {
-              inssAjuste = (decl + Math.max(0, Math.max(0, cod * dest.mo.mista * cat.f) - decl)) * ALIQ; // base mista sem deduzir o usinado
+              inssAjuste = (decl + Math.max(0, Math.max(0, cod * dest.mo.mista * cat.f) * dec.fator - decl)) * ALIQ; // base mista sem deduzir o usinado, com decadência proporcional
               pjCenario = "obra mista (notas de " + fmtBRL.format(notasPrefab) + ", abaixo dos 40% do custo da obra, " + fmtBRL.format(limiarNotas) + ")";
               pjNota = "Suas notas de " + fmtBRL.format(notasPrefab) + " não atingem os 40% do custo da obra (" + fmtBRL.format(limiarNotas) + "; faltariam " + fmtBRL.format(limiarNotas - notasPrefab) + " em notas para a redução de 70%). Com as notas que você tem, a obra entra como mista.";
             } else if (notasPrefab > 0) {
@@ -1008,6 +1008,7 @@
               pjNota = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui do lado.";
             }
           }
+          if (inssAjuste !== null) inssAjuste = Math.min(inssAjuste, inssAfericao); // estimativa nunca acima da aferição
           var economia = inssAjuste !== null ? Math.max(0, inssAfericao - inssAjuste) : null;
           var pctEco = economia !== null && inssAfericao > 0 ? economia / inssAfericao : null;
           // Honorários líquidos: máximo entre 20% da economia
@@ -1031,7 +1032,7 @@
           el.rAjusteLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
           if (ehPF) {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
-            var txtParcelasRFB = "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Nossa equipe te explica na reunião.";
+            var txtParcelasRFB = inssAjuste > 0 ? "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Como conseguir esse desconto? Nossa equipe te explica na reunião." : "Nossa equipe confirma o seu caso na reunião.";
             el.ajusteTxt.textContent = acr.estado === "sem-datas"
               ? "Informe o início e o término da obra para a estimativa ficar completa. " + txtParcelasRFB
               : acr.estado === "incompleto"
@@ -1047,8 +1048,8 @@
               el.feeTxt.textContent = "";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: a conferir na reunião";
-              el.saveTxt.textContent = "Neste cenário, a estimativa não mostra economia. O que dá para fazer no seu caso — inclusive decadência — a gente avalia na reunião.";
-              el.feeTxt.textContent = "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
+              el.saveTxt.textContent = "Neste cenário, a estimativa não mostra economia. O que dá para fazer no seu caso — inclusive decadência — nossa equipe avalia na reunião.";
+              el.feeTxt.textContent = (dec.total && honorarios > 0) ? "Honorários pelo serviço de comprovar as datas da obra e emitir a certidão." : "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
             }
             el.feeInssLbl.textContent = "Estimativa com o fator de ajuste";
             el.feeInss.textContent = fmtBRL.format(inssAjuste);
@@ -1058,7 +1059,7 @@
             el.rHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
           } else {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
-            el.ajusteTxt.textContent = pjNota + " Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 500. Como conseguir esse desconto? Nossa equipe te explica na reunião.";
+            el.ajusteTxt.textContent = pjNota + (inssAjuste > 0 ? " Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 500. Como conseguir esse desconto? Nossa equipe te explica na reunião." : " Nossa equipe confirma o seu caso na reunião.");
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
             el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
@@ -1068,7 +1069,7 @@
             } else {
               el.saveVal.textContent = "3 · Economia estimada: informe as notas";
               el.saveTxt.textContent = "Com notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas, a estimativa mostra a redução. Os honorários incidem sobre a economia que de fato acontecer.";
-              el.feeTxt.textContent = "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
+              el.feeTxt.textContent = (dec.total && honorarios > 0) ? "Honorários pelo serviço de comprovar as datas da obra e emitir a certidão." : "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
             }
             el.feeInssLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
             el.feeInss.textContent = fmtBRL.format(inssAjuste);
@@ -1162,7 +1163,7 @@
               ? "Honorários líquidos: " + fmtBRL.format(last.honorarios) +
                 "; bruto parcelado: " + fmtBRL.format(last.honorBruto) +
                 " (12x de " + fmtBRL.format(last.honorParcela) + ")"
-              : "Honorários: em até 12x de " + fmtBRL.format(last.honorParcela) + " no cartão de crédito",
+              : (last.honorarios > 0 ? "Honorários: em até 12x de " + fmtBRL.format(last.honorParcela) + " no cartão de crédito" : "Honorários: a fechar na reunião"),
             "",
             "Reunião: vou agendar (ou já agendei) minha reunião com a equipe pelo link da agenda — segunda a sexta, às 9h, 10h, 14h, 15h ou 16h, por Google Meet, com confirmação por e-mail.",
             "Mando este resumo para a equipe já conhecer a minha obra antes da reunião."
