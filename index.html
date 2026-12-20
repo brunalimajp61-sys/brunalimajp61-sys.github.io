@@ -1396,6 +1396,7 @@
           var aplicUsinado = el.cat.value === "reforma" ? 0.35 : (el.cat.value === "demolicao" ? 0 : 1);
           var dedUsinado = usinado ? cod * (USINADO[uf][dest.idx] / 100) * 0.05 * aplicUsinado : 0;
           var dec = decadencia();
+          var rmtCheia = rmt, dedCheia = dedUsinado; // sem corte da decadência
           rmt = rmt * dec.fator;
           dedUsinado = dedUsinado * dec.fator;
           var base = Math.max(0, rmt - dedUsinado);
@@ -1404,10 +1405,18 @@
           // Aferição indireta: contribuições sobre o já declarado + 36,8%
           // sobre o saldo da remuneração.
           var totalSemAjuste = (decl + saldo) * ALIQ;
-          el.total.textContent = fmtBRL.format(totalSemAjuste);
-          el.barFullVal.textContent = fmtBRL.format(totalSemAjuste);
+          // Obra totalmente decadente (regra da Bruna, 19/12/2026): a
+          // aferição mostra o valor cheio, sem o corte da decadência; a
+          // estimativa mostra o valor com a decadência (zerado, salvo o
+          // já declarado, que continua na conta). Economia e honorários
+          // saem dessa diferença, como nos casos não decadentes.
+          var baseCheia = Math.max(0, rmtCheia - dedCheia);
+          var totalCheio = (decl + Math.max(0, baseCheia - decl)) * ALIQ;
+          var totalRef = dec.total ? totalCheio : totalSemAjuste;
+          el.total.textContent = fmtBRL.format(totalRef);
+          el.barFullVal.textContent = fmtBRL.format(totalRef);
           el.totalNote.textContent = dec.total
-            ? "Sua obra está em período decadente: comprovadas as datas, o INSS pode ser zero. Minha equipe confirma na reunião."
+            ? "Esse é o valor que a aferição indireta apuraria. Como a sua obra está em período decadente, comprovadas as datas o INSS pode ser zero — veja a estimativa abaixo. Minha equipe confirma na reunião."
             : dec.parcial
               ? "Parte da obra está em período decadente e já saiu da conta, proporcional aos meses."
               : dedUsinado > 0
@@ -1432,8 +1441,8 @@
             // §§ 2º e 3º): notas de estrutura/paredes externas (material +
             // montagem) de pelo menos 40% do COD reduzem a remuneração em
             // 70%; abaixo disso, obra de alvenaria entra como mista.
-            el.barCutLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
-            el.adjustLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
+            el.barCutLbl.textContent = dec.total ? "Estimativa com a decadência" : "Estimativa com pré-fabricados/pré-moldados";
+            el.adjustLbl.textContent = dec.total ? "Estimativa com a decadência" : "Estimativa com pré-fabricados/pré-moldados";
             var limiarNotas = cod * 0.40;
             // Estimativa PJ sem deduzir o usinado (regra da Bruna): a dedução
             // do concreto usinado só vale na aferição indireta.
@@ -1456,19 +1465,19 @@
               el.adjustNote.textContent = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui em cima.";
             }
             el.adjustNote.textContent += pjEstimativa > 0 ? " Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 500. Te mostro como na reunião — ou fale com a minha equipe pelo WhatsApp, se preferir não agendar." : " Minha equipe confirma o seu caso na reunião.";
-            pjEstimativa = Math.min(pjEstimativa, totalSemAjuste); // estimativa nunca acima da aferição
-            pjEconomia = Math.max(0, totalSemAjuste - pjEstimativa);
+            pjEstimativa = Math.min(pjEstimativa, totalRef); // estimativa nunca acima da aferição
+            pjEconomia = Math.max(0, totalRef - pjEstimativa);
             honorEstimativa = pjEstimativa; honorEconomia = pjEconomia;
             el.adjustVal.textContent = fmtBRL.format(pjEstimativa);
             el.barCutVal.textContent = fmtBRL.format(pjEstimativa);
-            el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(pjEstimativa / totalSemAjuste * 100, 1.5)) : 0) + "%";
-            el.saveVal.textContent = fmtBRL.format(pjEconomia) + " (" + fmtPct(totalSemAjuste > 0 ? pjEconomia / totalSemAjuste : 0) + ")";
+            el.barCut.style.width = (totalRef > 0 ? Math.min(100, Math.max(pjEstimativa / totalRef * 100, 1.5)) : 0) + "%";
+            el.saveVal.textContent = fmtBRL.format(pjEconomia) + " (" + fmtPct(totalRef > 0 ? pjEconomia / totalRef : 0) + ")";
             el.saveTxt.textContent = pjEconomia > 0
-              ? "É a redução estimada sobre o INSS da aferição indireta, conferidas as notas na análise gratuita."
+              ? (dec.total ? "É o que a decadência pode zerar do INSS da aferição indireta, comprovadas as datas da obra." : "É a redução estimada sobre o INSS da aferição indireta, conferidas as notas na análise gratuita.")
               : "Informe as notas de estrutura/paredes externas para ver a redução estimada.";
           } else {
-            el.barCutLbl.textContent = "Estimativa com o fator de ajuste";
-            el.adjustLbl.textContent = "Estimativa com o fator de ajuste";
+            el.barCutLbl.textContent = dec.total ? "Estimativa com a decadência" : "Estimativa com o fator de ajuste";
+            el.adjustLbl.textContent = dec.total ? "Estimativa com a decadência" : "Estimativa com o fator de ajuste";
             var limiar = areaTotal <= 350 ? 0.5 : 0.7;
             // Fator de ajuste sobre a remuneração SEM deduzir o concreto
             // usinado (regra da Bruna): o usinado só reduz a aferição.
@@ -1478,9 +1487,9 @@
             // Acréscimos só sobre o patronal dos recibos que ainda
             // faltam declarar; o já declarado não gera atraso aqui.
             var acr = acrescimos(Math.max(0, minima - decl) * 0.20);
-            var totalComAjuste = Math.min(patronal + acr.total, totalSemAjuste); // nunca acima da aferição
-            var economia = Math.max(0, totalSemAjuste - totalComAjuste);
-            var pctEco = totalSemAjuste > 0 ? economia / totalSemAjuste : 0;
+            var totalComAjuste = Math.min(patronal + acr.total, totalRef); // nunca acima da aferição
+            var economia = Math.max(0, totalRef - totalComAjuste);
+            var pctEco = totalRef > 0 ? economia / totalRef : 0;
             honorEstimativa = totalComAjuste; honorEconomia = economia;
 
             el.datasHint.textContent = acr.estado === "erro"
@@ -1490,14 +1499,14 @@
                 : "Se a obra ainda está em andamento, deixe o término em branco.";
             el.adjustVal.textContent = fmtBRL.format(totalComAjuste);
             el.barCutVal.textContent = fmtBRL.format(totalComAjuste);
-            el.barCut.style.width = (totalSemAjuste > 0 ? Math.min(100, Math.max(totalComAjuste / totalSemAjuste * 100, 1.5)) : 0) + "%";
+            el.barCut.style.width = (totalRef > 0 ? Math.min(100, Math.max(totalComAjuste / totalRef * 100, 1.5)) : 0) + "%";
             var txtParcelasRFB = totalComAjuste > 0 ? "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Te mostro como na reunião — ou fale com a minha equipe pelo WhatsApp, se preferir não agendar." : "Minha equipe confirma o seu caso na reunião.";
             el.adjustNote.textContent = acr.estado === "sem-datas" && acr.total === 0
               ? "Informe o início e o término da obra para a estimativa ficar completa. " + txtParcelasRFB
               : txtParcelasRFB;
             el.saveVal.textContent = fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")";
             el.saveTxt.textContent = economia > 0
-              ? "É a redução estimada sobre o INSS da aferição indireta, se for feito da forma correta."
+              ? (dec.total ? "É o que a decadência pode zerar do INSS da aferição indireta, comprovadas as datas da obra." : "É a redução estimada sobre o INSS da aferição indireta, se for feito da forma correta.")
               : "Neste cenário, a estimativa não mostra economia. O que dá para fazer no seu caso — inclusive decadência — minha equipe avalia na reunião.";
           }
 
@@ -1514,9 +1523,9 @@
           var honorarios = honorEconomia > 0 ? Math.max(1297, Math.max(0, honorEconomia) * 0.20) : (dec.total ? 1297 : 0);
           var honorBruto = honorarios > 0 ? honorarios / (1 - TAXA_MERCADO_PAGO_12X) : 0;
           var honorParcela = honorBruto / 12;
-          el.feeInssLbl.textContent = resp === "pj"
+          el.feeInssLbl.textContent = dec.total ? "Estimativa com a decadência" : (resp === "pj"
             ? "Estimativa com pré-fabricados/pré-moldados"
-            : "Estimativa com o fator de ajuste";
+            : "Estimativa com o fator de ajuste");
           el.feeInss.textContent = fmtBRL.format(honorEstimativa);
           el.feeHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
           el.feeTitle.textContent = honorarios > 0

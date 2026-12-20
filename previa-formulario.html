@@ -985,6 +985,7 @@
           var usouUsinado = radio("usinado") === "sim";
           var deducaoUsinado = usouUsinado ? cod * 0.05 * USINADO[uf][dest.idx] * cat.usin : 0;
           var dec = decadencia();
+          var remCheia = remuneracao, dedCheia = deducaoUsinado; // sem corte da decadência
           remuneracao = remuneracao * dec.fator;
           deducaoUsinado = deducaoUsinado * dec.fator;
           var rmt = Math.max(0, remuneracao - deducaoUsinado); // RMT — base da aferição
@@ -992,6 +993,13 @@
           // Aferição indireta: contribuições sobre o já declarado + 36,8%
           // sobre o saldo da remuneração. (Mesma conta da landing.)
           var inssAfericao = (decl + saldo) * ALIQ;
+          // Obra totalmente decadente (regra da Bruna, 19/12/2026): a
+          // aferição mostra o valor cheio, sem o corte da decadência; a
+          // estimativa mostra o valor com a decadência (zerado, salvo o
+          // já declarado). Economia e honorários saem dessa diferença.
+          var baseCheia = Math.max(0, remCheia - dedCheia);
+          var inssCheio = (decl + Math.max(0, baseCheia - decl)) * ALIQ;
+          var inssRef = dec.total ? inssCheio : inssAfericao;
 
           // 2ª conta — estimativa com o fator de ajuste (IN RFB nº 2.021/2021, art. 33).
           // Só obra predial de pessoa física. A regrinha: recibos de remuneração
@@ -1034,7 +1042,7 @@
           // 70%; abaixo disso, obra de alvenaria entra como mista.
           var limiarNotas = cod * 0.40;
           var pjCenario = "", pjNota = "";
-          var inssAjuste = ehPF ? Math.min(patronal + acrescimos, inssAfericao) : null; // nunca acima da aferição
+          var inssAjuste = ehPF ? Math.min(patronal + acrescimos, inssRef) : null; // nunca acima da aferição
           if (!ehPF) {
             if (notasPrefab >= limiarNotas && notasPrefab > 0) {
               inssAjuste = (decl + Math.max(0, remuneracao * 0.30 - decl)) * ALIQ; // 70% sobre a remuneração sem deduzir o usinado
@@ -1054,9 +1062,9 @@
               pjNota = "Com " + fmtBRL.format(limiarNotas) + " em notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas (40% do custo da obra), a remuneração cai 70%. Com notas abaixo disso, a obra de alvenaria já pode entrar como mista. Informe o valor das suas notas aqui do lado.";
             }
           }
-          if (inssAjuste !== null) inssAjuste = Math.min(inssAjuste, inssAfericao); // estimativa nunca acima da aferição
-          var economia = inssAjuste !== null ? Math.max(0, inssAfericao - inssAjuste) : null;
-          var pctEco = economia !== null && inssAfericao > 0 ? economia / inssAfericao : null;
+          if (inssAjuste !== null) inssAjuste = Math.min(inssAjuste, inssRef); // estimativa nunca acima da aferição
+          var economia = inssAjuste !== null ? Math.max(0, inssRef - inssAjuste) : null;
+          var pctEco = economia !== null && inssRef > 0 ? economia / inssRef : null;
           // Honorários líquidos: máximo entre 20% da economia
           // estimada e o mínimo de R$ 1.297,00, sempre (qualquer
           // destinação/área). Apresentação só parcelada em até
@@ -1071,11 +1079,11 @@
           el.rHonorLbl.textContent = "Honorários";
           el.feeTotalRow.style.display = "none";
 
-          el.total.textContent = fmtBRL.format(inssAfericao);
-          el.barFullVal.textContent = fmtBRL.format(inssAfericao);
-          el.barCutLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
-          el.ajusteLbl.textContent = ehPF ? "2 · Estimativa com o fator de ajuste" : "2 · Estimativa com pré-fabricados/pré-moldados";
-          el.rAjusteLbl.textContent = ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados";
+          el.total.textContent = fmtBRL.format(inssRef);
+          el.barFullVal.textContent = fmtBRL.format(inssRef);
+          el.barCutLbl.textContent = dec.total ? "Estimativa com a decadência" : (ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados");
+          el.ajusteLbl.textContent = dec.total ? "2 · Estimativa com a decadência" : (ehPF ? "2 · Estimativa com o fator de ajuste" : "2 · Estimativa com pré-fabricados/pré-moldados");
+          el.rAjusteLbl.textContent = dec.total ? "Estimativa com a decadência" : (ehPF ? "Estimativa com o fator de ajuste" : "Estimativa com pré-fabricados/pré-moldados");
           if (ehPF) {
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
             var txtParcelasRFB = inssAjuste > 0 ? "Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 200. Te mostro como na reunião — ou fale com a minha equipe pelo WhatsApp, se preferir não agendar." : "Minha equipe confirma o seu caso na reunião.";
@@ -1087,17 +1095,17 @@
                   ? "Confira as datas: o término está antes do início da obra."
                   : txtParcelasRFB;
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
-            el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
+            el.barCut.style.width = (inssRef > 0 ? Math.min(100, Math.max(inssAjuste / inssRef * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita.";
+              el.saveTxt.textContent = dec.total ? "É o que a decadência pode zerar do INSS da aferição indireta, comprovadas as datas da obra." : fmtPct(pctEco) + " a menos que o valor da Receita.";
               el.feeTxt.textContent = "";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: a conferir na reunião";
               el.saveTxt.textContent = "Neste cenário, a estimativa não mostra economia. O que dá para fazer no seu caso — inclusive decadência — minha equipe avalia na reunião.";
               el.feeTxt.textContent = (dec.total && honorarios > 0) ? "Honorários pelo serviço de comprovar as datas da obra e emitir a certidão." : "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
             }
-            el.feeInssLbl.textContent = "Estimativa com o fator de ajuste";
+            el.feeInssLbl.textContent = dec.total ? "Estimativa com a decadência" : "Estimativa com o fator de ajuste";
             el.feeInss.textContent = fmtBRL.format(inssAjuste);
             el.feeHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
             el.rAjuste.textContent = fmtBRL.format(inssAjuste);
@@ -1107,24 +1115,24 @@
             el.ajusteVal.textContent = fmtBRL.format(inssAjuste);
             el.ajusteTxt.textContent = pjNota + (inssAjuste > 0 ? " Esse valor pode ser dividido em até 60x na Receita Federal, com parcela mínima de R$ 500. Te mostro como na reunião — ou fale com a minha equipe pelo WhatsApp, se preferir não agendar." : " Minha equipe confirma o seu caso na reunião.");
             el.barCutVal.textContent = fmtBRL.format(inssAjuste);
-            el.barCut.style.width = (inssAfericao > 0 ? Math.min(100, Math.max(inssAjuste / inssAfericao * 100, 1.5)) : 0) + "%";
+            el.barCut.style.width = (inssRef > 0 ? Math.min(100, Math.max(inssAjuste / inssRef * 100, 1.5)) : 0) + "%";
             if (economia > 0) {
               el.saveVal.textContent = "3 · Economia estimada: " + fmtBRL.format(economia);
-              el.saveTxt.textContent = fmtPct(pctEco) + " a menos que o valor da Receita, conferidas as notas na reunião.";
+              el.saveTxt.textContent = dec.total ? "É o que a decadência pode zerar do INSS da aferição indireta, comprovadas as datas da obra." : fmtPct(pctEco) + " a menos que o valor da Receita, conferidas as notas na reunião.";
               el.feeTxt.textContent = "";
             } else {
               el.saveVal.textContent = "3 · Economia estimada: informe as notas";
               el.saveTxt.textContent = "Com notas de estrutura/paredes externas pré-fabricadas, pré-moldadas ou metálicas, a estimativa mostra a redução. Os honorários incidem sobre a economia que de fato acontecer.";
               el.feeTxt.textContent = (dec.total && honorarios > 0) ? "Honorários pelo serviço de comprovar as datas da obra e emitir a certidão." : "Sem economia estimada nessa conta, não há honorários sobre economia. O valor fecha depois da conferência dos documentos, na reunião.";
             }
-            el.feeInssLbl.textContent = "Estimativa com pré-fabricados/pré-moldados";
+            el.feeInssLbl.textContent = dec.total ? "Estimativa com a decadência" : "Estimativa com pré-fabricados/pré-moldados";
             el.feeInss.textContent = fmtBRL.format(inssAjuste);
             el.feeHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
             el.rAjuste.textContent = fmtBRL.format(inssAjuste);
             el.rEco.textContent = economia > 0 ? fmtBRL.format(economia) + " (" + fmtPct(pctEco) + ")" : "Informe as notas";
             el.rHonor.textContent = honorarios > 0 ? "12x de " + fmtBRL.format(honorParcela) : "—";
           }
-          el.rInss.textContent = fmtBRL.format(inssAfericao);
+          el.rInss.textContent = fmtBRL.format(inssRef);
 
           last = {
             inssAfericao: inssAfericao, inssAjuste: inssAjuste, economia: economia, pctEco: pctEco,
